@@ -1,0 +1,48 @@
+{
+  "vllm": "0.34.0",
+  "torch": "2.14.0+cu130",
+  "target": "Qwen/Qwen3-1.7B",
+  "drafter": "AngelSlim/Qwen3-1.7B_eagle3",
+  "k": 2,
+  "max_new_tokens": 512,
+  "runs": {
+    "mt_bench_en": {
+      "n_prompts": 80,
+      "seconds": 29.2,
+      "generated_tokens": 27720,
+      "metrics_delta": {
+        "vllm:spec_decode_num_drafts": 14705,
+        "vllm:spec_decode_num_draft_tokens": 29410,
+        "vllm:spec_decode_num_accepted_tokens": 12953,
+        "vllm:spec_decode_num_accepted_tokens_per_pos": [
+          8335,
+          4618
+        ]
+      },
+      "tau": 1.8808568514110848,
+      "alpha": [
+        0.5668140088405305,
+        0.31404284257055426
+      ]
+    },
+    "mt_bench_fr": {
+      "n_prompts": 80,
+      "seconds": 38.9,
+      "generated_tokens": 30009,
+      "metrics_delta": {
+        "vllm:spec_decode_num_drafts": 19333,
+        "vllm:spec_decode_num_draft_tokens": 38666,
+        "vllm:spec_decode_num_accepted_tokens": 10612,
+        "vllm:spec_decode_num_accepted_tokens_per_pos": [
+          7213,
+          3399
+        ]
+      },
+      "tau": 1.5489060156209589,
+      "alpha": [
+        0.3730926395282677,
+        0.17581337609269126
+      ]
+    }
+  }
+}

@@ -222,6 +222,26 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
 
 **vLLM** : échec de l'**installation**. Sur Kaggle, `python -m venv` n'a pas `ensurepip`. Ce n'est pas une incompatibilité avec la T4. **Correction :** `kaggle_vllm_check.sh` utilise maintenant `uv venv` + `uv pip install vllm`. Relance prévue.
 
+## Run Kaggle v6 — vLLM sur T4 (2026-11-19, environ 16 min)
+
+- **vLLM 0.34.0 s'installe et tourne sur T4** en fp16 avec EAGLE-3 (AngelSlim 1.7B, k = 2). Il s'installe dans un venv `uv` séparé, en environ 10 min. Débit : environ 1 000 tokens/s générés en batch, contre environ 25 tokens/s pour notre évaluateur. Deux essais ratés avant (v4 : `venv` sans pip ; v5 : `uv` sans `--python` a installé ailleurs).
+- **Validation de l'évaluateur maison (critère de la phase 1) : OK.** Mêmes 80 prompts MT-Bench (1er tour, greedy, non-thinking, 512 tokens, k = 2) :
+
+| | τ EN | α EN | τ FR | α FR |
+|---|---|---|---|---|
+| vLLM 0.34.0 | 1,881 | [0,567 ; 0,314] | 1,549 | [0,373 ; 0,176] |
+| Évaluateur maison | 1,878 | [0,565 ; 0,314] | 1,543 | [0,370 ; 0,173] |
+
+  Écart ≤ 0,006 sur τ. Notre implémentation de la tête EAGLE-3 et de la boucle de vérification est donc **conforme à vLLM**. Les 2,17 annoncés par AngelSlim viennent de **leur protocole** (H20, bf16, autre mélange de jeux, 1 024 tokens…), pas d'une erreur chez nous. À écrire dans le rapport.
+- Le statut ERROR de la v6 vient de la dernière cellule du notebook (`summary.csv` absent : il n'y avait pas de run maison). Ce n'est pas une erreur de mesure.
+
+### Phase 0 — Décisions (mises à jour)
+
+- **Moteur de génération (phase 3) : vLLM 0.34.0** sur Kaggle T4, fp16, dans un venv `uv` (`scripts/kaggle_vllm_check.sh`). Il est environ 40 fois plus rapide que `transformers` pour régénérer les réponses.
+- **Évaluation : l'évaluateur maison reste la source de vérité** (τ, α par position, IC, contrôle de non-régression). vLLM sert de contre-vérification.
+- **SGLang : non testé.** Ce n'est plus nécessaire, puisque vLLM couvre le besoin.
+- **Framework d'entraînement : encore à décider** au début de la phase 4. SpecForge n'est pas testé sur T4. Le plan B (implémentation maison) est crédible, car la tête EAGLE-3 maison est validée contre vLLM.
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---
