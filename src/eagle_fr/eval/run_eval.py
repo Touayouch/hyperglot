@@ -28,7 +28,7 @@ from eagle_fr.data.prompts import load_eval_set
 from eagle_fr.eval.acceptance import AcceptanceStats, greedy_generate, speculative_generate
 from eagle_fr.eval.drafters import Drafter, Eagle3Drafter, NgramDrafter, NoDrafter
 from eagle_fr.eval.stats import bootstrap_tau
-from eagle_fr.eval.target import Target
+from eagle_fr.eval.target import Target, load_target_model
 from eagle_fr.model.io import load_eagle3
 
 SUMMARY_FIELDS = [
@@ -76,7 +76,8 @@ def evaluate(cfg: dict) -> None:
     device = cfg.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
     dtype = getattr(torch, tcfg.get("dtype", "float16" if device == "cuda" else "float32"))
     tok = AutoTokenizer.from_pretrained(tcfg["model_id"], revision=tcfg.get("revision"))
-    model = AutoModelForCausalLM.from_pretrained(tcfg["model_id"], revision=tcfg.get("revision"), dtype=dtype).to(device)
+    # device_map: auto -> modèle réparti sur tous les GPU visibles (cibles 8B sur 2 × T4).
+    model = load_target_model(tcfg["model_id"], dtype, device, tcfg.get("revision"), device_map=tcfg.get("device_map"))
     target = Target(model, aux_layer_ids=tcfg.get("aux_layer_ids"), fp32_lm_head=tcfg.get("fp32_lm_head", False))
     default_aux = list(target.aux_layer_ids)
     eos = eos_token_ids(tok, model.config)

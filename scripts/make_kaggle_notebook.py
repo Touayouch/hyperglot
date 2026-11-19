@@ -25,9 +25,10 @@ ap.add_argument("out")
 ap.add_argument("--limit", type=int)
 ap.add_argument("--gpu0", nargs="*")
 ap.add_argument("--gpu1", nargs="*")
+ap.add_argument("--both", nargs="*", default=[], help="jobs sur les 2 GPU à la fois (gros modèle), lancés en premier, l'un après l'autre")
 ap.add_argument("--no-tests", action="store_true")
 args = ap.parse_args()
-custom = args.gpu0 is not None or args.gpu1 is not None
+custom = args.gpu0 is not None or args.gpu1 is not None or bool(args.both)
 GPU0 = (args.gpu0 or []) if custom else DEFAULT_GPU0
 GPU1 = (args.gpu1 or []) if custom else DEFAULT_GPU1
 LIMIT = f" --limit {args.limit}" if args.limit else ""
@@ -44,15 +45,22 @@ def code(s):
                   "source": s.strip("\n").splitlines(keepends=True)})
 
 
+def job_cmd(job: str) -> str:
+    # "!commande" = commande shell brute (ex. "!bash scripts/kaggle_vllm_check.sh"), sinon une config run_eval.
+    return job[1:] if job.startswith("!") else f"python -u -m eagle_fr.eval.run_eval --config {job}{LIMIT}"
+
+
 def gpu_block(gpu: int, jobs: list[str]) -> str:
     if not jobs:
         return ""
-    cmds = []
-    for i, job in enumerate(jobs):
-        # "!commande" = commande shell brute (ex. "!bash scripts/kaggle_vllm_check.sh"), sinon une config run_eval.
-        cmd = job[1:] if job.startswith("!") else f"python -u -m eagle_fr.eval.run_eval --config {job}{LIMIT}"
-        cmds.append(f"{cmd} > /kaggle/working/log_gpu{gpu}_{i}.txt 2>&1")
+    cmds = [f"{job_cmd(job)} > /kaggle/working/log_gpu{gpu}_{i}.txt 2>&1" for i, job in enumerate(jobs)]
     return f"(export CUDA_VISIBLE_DEVICES={gpu}; " + "; ".join(cmds) + ") &\n"
+
+
+def both_block(jobs: list[str]) -> str:
+    """Jobs qui utilisent les 2 GPU : en série, AVANT les jobs par GPU."""
+    return "".join(f"CUDA_VISIBLE_DEVICES=0,1 {job_cmd(job)} > /kaggle/working/log_gpu01_{i}.txt 2>&1\n"
+                   for i, job in enumerate(jobs))
 
 
 md(f"""
@@ -107,14 +115,19 @@ if not args.no_tests:
 """)
 
 md("## Runs (2 GPU en parallèle)")
-code("%%bash\n" + gpu_block(0, GPU0) + gpu_block(1, GPU1) + "wait\ngrep -h \"=>\" /kaggle/working/log_gpu*.txt\ntail -n 3 /kaggle/working/log_gpu*.txt\n")
+code("%%bash\n" + both_block(args.both) + gpu_block(0, GPU0) + gpu_block(1, GPU1)
+     + "wait\ngrep -h \"=>\" /kaggle/working/log_gpu*.txt\ntail -n 3 /kaggle/working/log_gpu*.txt\n")
 
 md("## Résumé")
 code("""
 import pandas as pd
 pd.set_option("display.width", 200)
-df = pd.read_csv(WORK / "results" / "summary.csv")
-df[["experiment", "drafter", "dataset", "k", "n_prompts", "tau", "ci_low", "ci_high", "alpha", "seconds"]]
+p = WORK / "results" / "summary.csv"
+if p.exists():  # absent si aucun run run_eval (ex. tests de faisabilité) : pas une erreur
+    df = pd.read_csv(p)
+    display(df[["experiment", "drafter", "dataset", "k", "n_prompts", "tau", "ci_low", "ci_high", "alpha", "seconds"]])
+else:
+    print("Pas de summary.csv (aucun run run_eval dans ce notebook).")
 """)
 
 nb = {

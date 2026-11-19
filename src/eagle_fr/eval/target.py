@@ -7,6 +7,34 @@ import torch
 from eagle_fr.model.eagle3_head import default_aux_layer_ids
 
 
+def text_config(config):
+    """Config de la partie texte (les modèles multimodaux comme Ministral 3 la rangent dans `text_config`)."""
+    return config.get_text_config() if hasattr(config, "get_text_config") else config
+
+
+def load_target_model(model_id: str, dtype: torch.dtype, device: str = "cuda", revision: str | None = None, device_map=None):
+    """Charge le target. `device_map="auto"` répartit un gros modèle sur plusieurs GPU (ex. 8B sur 2 × T4).
+
+    Les modèles texte passent par AutoModelForCausalLM ; les modèles multimodaux (Mistral3ForConditionalGeneration…)
+    par AutoModelForImageTextToText : on n'utilise que leur partie texte.
+    """
+    from transformers import AutoConfig, AutoModelForCausalLM
+
+    cfg = AutoConfig.from_pretrained(model_id, revision=revision)
+    kwargs = {"revision": revision, "dtype": dtype}
+    if device_map is not None:
+        kwargs["device_map"] = device_map
+    try:
+        model = AutoModelForCausalLM.from_pretrained(model_id, config=cfg, **kwargs)
+    except ValueError:
+        from transformers import AutoModelForImageTextToText
+
+        model = AutoModelForImageTextToText.from_pretrained(model_id, config=cfg, **kwargs)
+    if device_map is None:
+        model = model.to(device)
+    return model.eval()
+
+
 class FP32LMHead(torch.nn.Module):
     """LM head calculée en fp32 (copie fp32 des poids).
 
@@ -20,23 +48,24 @@ class FP32LMHead(torch.nn.Module):
         self.bias = None if head.bias is None else torch.nn.Parameter(head.bias.detach().float().clone(), requires_grad=False)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return torch.nn.functional.linear(x.float(), self.weight, self.bias)
+        return torch.nn.functional.linear(x.to(self.weight.device).float(), self.weight, self.bias)
 
 
 class Target:
     def __init__(self, model, aux_layer_ids: list[int] | None = None, use_cache: bool = True, fp32_lm_head: bool = False) -> None:
         self.model = model.eval()
         self.use_cache = use_cache
-        if fp32_lm_head and not isinstance(model.lm_head, FP32LMHead):
+        if fp32_lm_head and hasattr(model, "lm_head") and not isinstance(model.lm_head, FP32LMHead):
             model.lm_head = FP32LMHead(model.lm_head)
-        n_layers = model.config.num_hidden_layers
+        n_layers = text_config(model.config).num_hidden_layers
         self.aux_layer_ids = list(aux_layer_ids) if aux_layer_ids is not None else default_aux_layer_ids(n_layers)
         if max(self.aux_layer_ids) > n_layers:
             raise ValueError(f"aux_layer_ids {self.aux_layer_ids} hors limites ({n_layers} couches)")
 
     @property
     def device(self) -> torch.device:
-        return next(self.model.parameters()).device
+        """Device des entrées (celui des embeddings : le 1er GPU si le modèle est réparti)."""
+        return self.model.get_input_embeddings().weight.device
 
     def embed(self, ids: torch.Tensor) -> torch.Tensor:
         return self.model.get_input_embeddings()(ids)
@@ -54,8 +83,9 @@ class Target:
             use_cache=self.use_cache,
             output_hidden_states=True,
         )
-        aux = torch.cat([out.hidden_states[i][0] for i in self.aux_layer_ids], dim=-1)
-        return out.logits[0].float(), aux, (out.past_key_values if self.use_cache else None)
+        dev = self.device  # modèle réparti : les couches peuvent être sur des GPU différents
+        aux = torch.cat([out.hidden_states[i][0].to(dev) for i in self.aux_layer_ids], dim=-1)
+        return out.logits[0].float().to(dev), aux, (out.past_key_values if self.use_cache else None)
 
     @staticmethod
     def crop(cache, length: int) -> None:

@@ -178,7 +178,11 @@ Le lien entre **couverture du vocabulaire de draft** et acceptation n'est plus n
 |---|---|---|
 | **Cible principale** | `Qwen/Qwen3-4B` (mode non-thinking) | Populaire, licence Apache 2.0, environ 8 Go en fp16, tient sur un T4, et des drafters anglais publics existent pour comparer. |
 | Cible de développement | `Qwen/Qwen3-1.7B` | Pour itérer vite et déboguer. Un drafter public existe aussi (`AngelSlim/Qwen3-1.7B_eagle3`). |
-| Cible optionnelle (fin de projet) | Un modèle de la famille Mistral (≤ 8B), si la mémoire le permet | Intérêt pour l'écosystème français. Seulement si le temps et la mémoire le permettent. |
+| **Cible « entreprise »** (décidée le 2026-11-19) | `mistralai/Ministral-3-8B-Instruct-2512-BF16` | Apache 2.0, modèle **français** (Mistral AI), très bon en français, environ 8,9B (environ 18 Go en fp16 : tient sur **2 × T4**). **Aucun drafter EAGLE-3 français n'existe** (un seul drafter générique, format « economize »). C'est le drafter le plus utile pour les startups. Risques à vérifier : la version par défaut est en FP8 (non supporté sur T4, d'où la version BF16), le passage en fp16, et le comportement du drafter avec la version FP8 utilisée en production. |
+| Cible « entreprise » n° 2 | `Qwen/Qwen3-8B` | Apache 2.0, même architecture que Qwen3-4B. **Comparaison directe** avec AngelSlim, RedHat et le drafter multilingue SwitchXDDD (qui régresse en anglais). |
+| Écartés pour l'instant | Qwen3.5-9B (attention hybride linéaire : support T4 incertain, vocab de 248k) ; Ministral 3 14B, Mistral Small 24B (trop gros pour entraîner sur 2 × T4) | À revoir si un GPU plus gros devient disponible gratuitement. |
+
+**Stratégie :** toutes les ablations (E2 à E4) se font sur **Qwen3-4B** (rapide, peu coûteux). La meilleure recette est ensuite appliquée aux **cibles « entreprise »** (environ 1 semaine de quota Kaggle par drafter de 8B).
 
 À vérifier en phase 0 : licences, compatibilité des drafters existants avec la version exacte du target (même tokenizer, même chat template).
 
@@ -424,6 +428,21 @@ Tâches :
 - Écrire `docs/report.md` : méthode, résultats, limites, crédits (Quickscale, EAGLE-3, SpecForge, AngelSlim).
 - Publier les notebooks Kaggle publics pour reproduire à 0 €.
 - Préparer un post (LinkedIn, r/LocalLLaMA) et, si les résultats sont bons, un court article (workshop).
+
+### Phase 7 — Industrialisation : rendre le projet utilisable par les entreprises (ajoutée le 2026-11-19)
+
+Objectif : passer d'un projet de recherche à un **outil** qu'une startup peut adopter sans risque.
+
+Tâches, par priorité :
+1. **Drafters « entreprise »** : appliquer la meilleure recette à `Ministral-3-8B-Instruct-2512` puis à `Qwen3-8B` (target sur 2 × T4).
+2. **Outil « apportez vos données »** : `eagle-fr train --target <modèle> --prompts mes_requetes.jsonl`, puis `eagle-fr eval`. Il régénère les réponses avec le modèle de la startup, entraîne un drafter adapté à **son domaine** et mesure le gain.
+3. **Benchmark en tokens/s et en euros** avec vLLM : latence et débit à batch 1, 8, 32 et 64 (le gain baisse quand le serveur est chargé, il faut le dire), coût par million de tokens, cible quantifiée (FP8 / AWQ) vs fp16.
+4. **Sécurité juridique** : poids et données sous licence commerciale (Apache-2.0 / MIT), aucune dépendance non commerciale. **À traiter dès la phase 3** (voir journal : `french_instruct` reprend des prompts d'Alpaca, sous licence non commerciale).
+5. **Qualité de production** : versions numérotées, fiches HF complètes avec une commande vLLM prête à copier, CI GitHub (tests + chargement vLLM), compatibilité vLLM / SGLang vérifiée, benchmarks sur des tâches métier en français (RAG, support client, résumé, e-mails).
+
+Critères de validation :
+- Un drafter Ministral-3-8B publié, qui se charge dans vLLM avec la commande de sa fiche, avec un gain mesuré en tokens/s en français.
+- L'outil « apportez vos données » testé de bout en bout sur un petit jeu de requêtes.
 
 ---
 

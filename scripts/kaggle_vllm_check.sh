@@ -4,7 +4,8 @@
 # On utilise `uv` : sur Kaggle, `python -m venv` échoue (pas d'ensurepip) — journal du 2026-11-19.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ENV=/kaggle/working/vllm_env
+# Hors de /kaggle/working (20 Go max, et tout ce qui y est est téléchargé avec les résultats).
+ENV=/tmp/vllm_env
 OUT="${EAGLE_FR_RESULTS:-/kaggle/working/results}/vllm_check"
 mkdir -p "$OUT"
 
@@ -20,4 +21,7 @@ if ! uv pip install --python "$ENV/bin/python" vllm > "$OUT/install.log" 2>&1 \
   exit 1
 fi
 echo "vLLM installé en $(( $(date +%s) - t0 )) s : $("$ENV/bin/python" -c 'import vllm; print(vllm.__version__)')"
-"$ENV/bin/python" -u "$ROOT/scripts/vllm_acceptance.py" "$@"
+# 1er argument facultatif : le script à lancer dans le venv (défaut : vllm_acceptance.py).
+SCRIPT="$ROOT/scripts/vllm_acceptance.py"
+if [[ "${1:-}" == *.py ]]; then SCRIPT="$ROOT/$1"; shift; fi
+"$ENV/bin/python" -u "$SCRIPT" "$@"

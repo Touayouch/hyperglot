@@ -272,6 +272,17 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
 
 - **2026-11-19 — Phases 0 et 1 validées par le porteur du projet.** Lancement d'E0 sur Qwen3-4B (cible principale) : B1 AngelSlim 4B, B1 WhiFlash 4B, B2 n-gram ; MT-Bench EN (GPU 0) et FR (GPU 1) ; k = 3 et 5 ; 2 tours ; `fp32_lm_head`. Estimation : environ 4 h de session.
 
+## Orientation « entreprises » (2026-11-19)
+
+- **Décision (validée par le porteur du projet)** : cible « entreprise » = `mistralai/Ministral-3-8B-Instruct-2512-BF16`, puis `Qwen/Qwen3-8B`. Qwen3-4B reste le terrain des ablations. Nouvelle **phase 7 (industrialisation)** ajoutée au README.
+- **Ministral 3 8B** (vérifié sur HF) :
+  - Apache-2.0, non gated, 8,92B paramètres (vision comprise) ;
+  - texte : 34 couches, hidden 4096, 32 têtes / 8 KV, head_dim 128, vocab 131 072, RoPE **yarn** ;
+  - la version par défaut est en **FP8 statique** (non supporté sur T4), d'où la version `-BF16` ;
+  - architecture `Mistral3ForConditionalGeneration` : pas de mapping `AutoModelForCausalLM` dans transformers 5.23, il faut un chargeur adapté.
+  - Drafter existant : `flaitenberger/economize-eagle3-Ministral-3-8B-Instruct-2512` (4 nov. 2026, format « economize » non standard, 0 téléchargement, vocab 32 768) → baseline B1 possible si on convertit son format.
+- **Licence des données (point bloquant pour les entreprises)** : `angeluriot/french_instruct` est sous MIT, mais reprend des prompts d'**Alpaca (CC BY-NC 4.0)**, de Dolly (CC BY-SA), etc. Même en ne gardant que les prompts, la réutilisation commerciale est **à clarifier**. **À faire en phase 3** : filtrer par champ `source` pour exclure les sources non commerciales, ou utiliser des prompts à licence claire.
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---
