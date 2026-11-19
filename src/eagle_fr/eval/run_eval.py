@@ -101,11 +101,13 @@ def evaluate(cfg: dict) -> None:
                     stats = AcceptanceStats(k=k)
                     messages: list[dict] = []
                     lossless = []
+                    generated: list[list[int]] = []  # tokens produits par le target (utiles pour E1)
                     for turn in row["turns"][:n_turns]:
                         messages.append({"role": "user", "content": turn})
                         ids = build_prompt_ids(tok, messages, enable_thinking=thinking)
                         res = speculative_generate(target, drafter, ids, k=k, max_new_tokens=max_new, eos_ids=eos)
                         stats.merge(res.stats)
+                        generated.append(res.tokens)
                         if cfg.get("check_lossless"):
                             lossless.append(res.tokens == greedy_generate(target, ids, max_new, eos))
                         # Sortie identique au greedy : on peut l'utiliser comme réponse pour le tour suivant.
@@ -113,7 +115,7 @@ def evaluate(cfg: dict) -> None:
                         messages.append({"role": "assistant", "content": answer})
                     per_prompt.append(stats)
                     rec = {"id": row["id"], "category": row["category"], "accepted": stats.accepted_per_cycle,
-                           "proposed": stats.proposed_per_cycle, "tau": stats.tau}
+                           "proposed": stats.proposed_per_cycle, "tau": stats.tau, "tokens": generated}
                     if lossless:
                         rec["lossless"] = lossless
                     records.append(rec)

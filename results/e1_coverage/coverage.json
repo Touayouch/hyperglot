@@ -1,0 +1,1448 @@
+{
+  "config": {
+    "tokenizer": "Qwen/Qwen3-1.7B",
+    "seed": 0,
+    "n_build": 20000,
+    "n_test": 2000,
+    "vocab_size": 32000,
+    "mix_weights_fr": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "show_missing": 25,
+    "corpora": {
+      "fr": {
+        "repo": "angeluriot/french_instruct",
+        "split": "train",
+        "conversation_key": "conversation",
+        "text_key": "text",
+        "exclude_code": true
+      },
+      "en": {
+        "repo": "HuggingFaceH4/ultrachat_200k",
+        "split": "train_sft",
+        "conversation_key": "messages",
+        "text_key": "content"
+      }
+    },
+    "public_drafters": {
+      "angelslim_1p7b": "AngelSlim/Qwen3-1.7B_eagle3",
+      "angelslim_4b": "AngelSlim/Qwen3-4B_eagle3",
+      "whiflash_4b": "WhiFlash/Qwen3-4B-EAGLE3"
+    },
+    "out_dir": "results/e1_coverage"
+  },
+  "versions": {
+    "python": "3.12.3"
+  },
+  "vocab_sizes": {
+    "angelslim_1p7b": 32000,
+    "angelslim_4b": 32000,
+    "whiflash_4b": 32000,
+    "V-EN": 32000,
+    "V-FR": 32000,
+    "V-MIX-25FR": 32000,
+    "V-MIX-50FR": 32000,
+    "V-MIX-75FR": 32000
+  },
+  "coverage": {
+    "angelslim_1p7b": {
+      "fr": {
+        "coverage": 0.7842269812307265,
+        "ci_low": 0.7812594086216771,
+        "ci_high": 0.7872949206601251
+      },
+      "en": {
+        "coverage": 0.9656554637210941,
+        "ci_low": 0.9643374245710264,
+        "ci_high": 0.966995411752057
+      }
+    },
+    "angelslim_4b": {
+      "fr": {
+        "coverage": 0.7425696511838834,
+        "ci_low": 0.7393057137613185,
+        "ci_high": 0.7459308632555075
+      },
+      "en": {
+        "coverage": 0.9788698168479658,
+        "ci_low": 0.9774519484114405,
+        "ci_high": 0.980111389460461
+      }
+    },
+    "whiflash_4b": {
+      "fr": {
+        "coverage": 0.7042585656817867,
+        "ci_low": 0.7006986547385762,
+        "ci_high": 0.7082438700883982
+      },
+      "en": {
+        "coverage": 0.9810798880547658,
+        "ci_low": 0.9796696325083543,
+        "ci_high": 0.9823441090309684
+      }
+    },
+    "V-EN": {
+      "fr": {
+        "coverage": 0.7803898972438298,
+        "ci_low": 0.7775760046119047,
+        "ci_high": 0.783332288424668
+      },
+      "en": {
+        "coverage": 0.9855877199110027,
+        "ci_low": 0.9842656639191821,
+        "ci_high": 0.9867697131098854
+      }
+    },
+    "V-FR": {
+      "fr": {
+        "coverage": 0.9974839143378469,
+        "ci_low": 0.9970785092164218,
+        "ci_high": 0.9978228751435562
+      },
+      "en": {
+        "coverage": 0.8753457416371767,
+        "ci_low": 0.8735161898312701,
+        "ci_high": 0.8774387436881216
+      }
+    },
+    "V-MIX-25FR": {
+      "fr": {
+        "coverage": 0.9926416765368076,
+        "ci_low": 0.9919119929808008,
+        "ci_high": 0.9933514615359198
+      },
+      "en": {
+        "coverage": 0.9833731899189839,
+        "ci_low": 0.9819169681441672,
+        "ci_high": 0.9847222824442857
+      }
+    },
+    "V-MIX-50FR": {
+      "fr": {
+        "coverage": 0.9946882636021213,
+        "ci_low": 0.9940215892431105,
+        "ci_high": 0.995323290219545
+      },
+      "en": {
+        "coverage": 0.9823506418421323,
+        "ci_low": 0.9809199029906956,
+        "ci_high": 0.9836979918491509
+      }
+    },
+    "V-MIX-75FR": {
+      "fr": {
+        "coverage": 0.9960049937578027,
+        "ci_low": 0.9954049960331928,
+        "ci_high": 0.9965347480411239
+      },
+      "en": {
+        "coverage": 0.9800677438100914,
+        "ci_low": 0.9786810185625556,
+        "ci_high": 0.9814269431181938
+      }
+    }
+  },
+  "overlap": {
+    "angelslim_1p7b": {
+      "angelslim_1p7b": 32000,
+      "angelslim_4b": 24489,
+      "whiflash_4b": 23702,
+      "V-EN": 22761,
+      "V-FR": 17666,
+      "V-MIX-25FR": 22033,
+      "V-MIX-50FR": 21946,
+      "V-MIX-75FR": 21721
+    },
+    "angelslim_4b": {
+      "angelslim_1p7b": 24489,
+      "angelslim_4b": 32000,
+      "whiflash_4b": 30123,
+      "V-EN": 25556,
+      "V-FR": 18236,
+      "V-MIX-25FR": 24654,
+      "V-MIX-50FR": 24423,
+      "V-MIX-75FR": 23882
+    },
+    "whiflash_4b": {
+      "angelslim_1p7b": 23702,
+      "angelslim_4b": 30123,
+      "whiflash_4b": 32000,
+      "V-EN": 26243,
+      "V-FR": 17976,
+      "V-MIX-25FR": 25275,
+      "V-MIX-50FR": 24953,
+      "V-MIX-75FR": 24254
+    },
+    "V-EN": {
+      "angelslim_1p7b": 22761,
+      "angelslim_4b": 25556,
+      "whiflash_4b": 26243,
+      "V-EN": 32000,
+      "V-FR": 17698,
+      "V-MIX-25FR": 29008,
+      "V-MIX-50FR": 27700,
+      "V-MIX-75FR": 25979
+    },
+    "V-FR": {
+      "angelslim_1p7b": 17666,
+      "angelslim_4b": 18236,
+      "whiflash_4b": 17976,
+      "V-EN": 17698,
+      "V-FR": 32000,
+      "V-MIX-25FR": 19618,
+      "V-MIX-50FR": 20895,
+      "V-MIX-75FR": 22620
+    },
+    "V-MIX-25FR": {
+      "angelslim_1p7b": 22033,
+      "angelslim_4b": 24654,
+      "whiflash_4b": 25275,
+      "V-EN": 29008,
+      "V-FR": 19618,
+      "V-MIX-25FR": 32000,
+      "V-MIX-50FR": 30439,
+      "V-MIX-75FR": 28542
+    },
+    "V-MIX-50FR": {
+      "angelslim_1p7b": 21946,
+      "angelslim_4b": 24423,
+      "whiflash_4b": 24953,
+      "V-EN": 27700,
+      "V-FR": 20895,
+      "V-MIX-25FR": 30439,
+      "V-MIX-50FR": 32000,
+      "V-MIX-75FR": 30103
+    },
+    "V-MIX-75FR": {
+      "angelslim_1p7b": 21721,
+      "angelslim_4b": 23882,
+      "whiflash_4b": 24254,
+      "V-EN": 25979,
+      "V-FR": 22620,
+      "V-MIX-25FR": 28542,
+      "V-MIX-50FR": 30103,
+      "V-MIX-75FR": 32000
+    }
+  },
+  "missing_fr": {
+    "angelslim_1p7b": [
+      {
+        "id": 151645,
+        "count": 2000,
+        "token": "<|im_end|>",
+        "text": "<|im_end|>"
+      },
+      {
+        "id": 16836,
+        "count": 725,
+        "token": "Ġpou",
+        "text": " pou"
+      },
+      {
+        "id": 16559,
+        "count": 708,
+        "token": "Ġtout",
+        "text": " tout"
+      },
+      {
+        "id": 55211,
+        "count": 663,
+        "token": "Ġpeuvent",
+        "text": " peuvent"
+      },
+      {
+        "id": 25642,
+        "count": 537,
+        "token": "Ġtous",
+        "text": " tous"
+      },
+      {
+        "id": 27032,
+        "count": 530,
+        "token": "Ġleur",
+        "text": " leur"
+      },
+      {
+        "id": 19694,
+        "count": 513,
+        "token": "Ġfait",
+        "text": " fait"
+      },
+      {
+        "id": 34229,
+        "count": 502,
+        "token": "'il",
+        "text": "'il"
+      },
+      {
+        "id": 30009,
+        "count": 493,
+        "token": "'une",
+        "text": "'une"
+      },
+      {
+        "id": 44475,
+        "count": 458,
+        "token": "Ġalors",
+        "text": " alors"
+      },
+      {
+        "id": 44502,
+        "count": 441,
+        "token": "Ġcela",
+        "text": " cela"
+      },
+      {
+        "id": 38487,
+        "count": 420,
+        "token": "Ġdonc",
+        "text": " donc"
+      },
+      {
+        "id": 19463,
+        "count": 401,
+        "token": "Ġfaire",
+        "text": " faire"
+      },
+      {
+        "id": 42889,
+        "count": 379,
+        "token": "ĠÃ©tait",
+        "text": " était"
+      },
+      {
+        "id": 63729,
+        "count": 365,
+        "token": "nelle",
+        "text": "nelle"
+      },
+      {
+        "id": 26293,
+        "count": 360,
+        "token": "ĠprÃ©",
+        "text": " pré"
+      },
+      {
+        "id": 26046,
+        "count": 345,
+        "token": "Ġtemps",
+        "text": " temps"
+      },
+      {
+        "id": 136072,
+        "count": 334,
+        "token": "ĠrÃ¨gle",
+        "text": " règle"
+      },
+      {
+        "id": 23639,
+        "count": 327,
+        "token": "ĠÃ©tÃ©",
+        "text": " été"
+      },
+      {
+        "id": 25552,
+        "count": 325,
+        "token": "Ġdeux",
+        "text": " deux"
+      },
+      {
+        "id": 26486,
+        "count": 313,
+        "token": "ĠmÃªme",
+        "text": " même"
+      },
+      {
+        "id": 28153,
+        "count": 296,
+        "token": "Ġexiste",
+        "text": " existe"
+      },
+      {
+        "id": 90778,
+        "count": 293,
+        "token": "Ġaider",
+        "text": " aider"
+      },
+      {
+        "id": 39870,
+        "count": 292,
+        "token": "Ġmoins",
+        "text": " moins"
+      },
+      {
+        "id": 46248,
+        "count": 290,
+        "token": "duit",
+        "text": "duit"
+      }
+    ],
+    "angelslim_4b": [
+      {
+        "id": 7439,
+        "count": 1609,
+        "token": "ĠdÃ©",
+        "text": " dé"
+      },
+      {
+        "id": 24666,
+        "count": 1429,
+        "token": "Ġpeut",
+        "text": " peut"
+      },
+      {
+        "id": 22911,
+        "count": 1330,
+        "token": "ĠÃªtre",
+        "text": " être"
+      },
+      {
+        "id": 14789,
+        "count": 1117,
+        "token": "Ġsont",
+        "text": " sont"
+      },
+      {
+        "id": 9333,
+        "count": 994,
+        "token": "ĠrÃ©",
+        "text": " ré"
+      },
+      {
+        "id": 14918,
+        "count": 952,
+        "token": "Ġvotre",
+        "text": " votre"
+      },
+      {
+        "id": 9753,
+        "count": 917,
+        "token": "Ġavec",
+        "text": " avec"
+      },
+      {
+        "id": 30669,
+        "count": 912,
+        "token": "'Ã©",
+        "text": "'é"
+      },
+      {
+        "id": 16890,
+        "count": 875,
+        "token": "Ġnous",
+        "text": " nous"
+      },
+      {
+        "id": 17321,
+        "count": 837,
+        "token": "'est",
+        "text": "'est"
+      },
+      {
+        "id": 16836,
+        "count": 725,
+        "token": "Ġpou",
+        "text": " pou"
+      },
+      {
+        "id": 16559,
+        "count": 708,
+        "token": "Ġtout",
+        "text": " tout"
+      },
+      {
+        "id": 22052,
+        "count": 707,
+        "token": "'un",
+        "text": "'un"
+      },
+      {
+        "id": 55211,
+        "count": 663,
+        "token": "Ġpeuvent",
+        "text": " peuvent"
+      },
+      {
+        "id": 41487,
+        "count": 650,
+        "token": "Ġutilis",
+        "text": " utilis"
+      },
+      {
+        "id": 14508,
+        "count": 626,
+        "token": "Ġont",
+        "text": " ont"
+      },
+      {
+        "id": 21572,
+        "count": 611,
+        "token": "Ġcomme",
+        "text": " comme"
+      },
+      {
+        "id": 43667,
+        "count": 602,
+        "token": "ĠÃ©galement",
+        "text": " également"
+      },
+      {
+        "id": 7543,
+        "count": 583,
+        "token": "ĠIl",
+        "text": " Il"
+      },
+      {
+        "id": 10047,
+        "count": 574,
+        "token": "Ġaux",
+        "text": " aux"
+      },
+      {
+        "id": 9870,
+        "count": 541,
+        "token": "Ġmais",
+        "text": " mais"
+      },
+      {
+        "id": 25642,
+        "count": 537,
+        "token": "Ġtous",
+        "text": " tous"
+      },
+      {
+        "id": 27032,
+        "count": 530,
+        "token": "Ġleur",
+        "text": " leur"
+      },
+      {
+        "id": 45581,
+        "count": 530,
+        "token": "ĠdonnÃ©es",
+        "text": " données"
+      },
+      {
+        "id": 19694,
+        "count": 513,
+        "token": "Ġfait",
+        "text": " fait"
+      }
+    ],
+    "whiflash_4b": [
+      {
+        "id": 3541,
+        "count": 6064,
+        "token": "Ġles",
+        "text": " les"
+      },
+      {
+        "id": 9012,
+        "count": 2384,
+        "token": "Ġvous",
+        "text": " vous"
+      },
+      {
+        "id": 7774,
+        "count": 2132,
+        "token": "Ġqui",
+        "text": " qui"
+      },
+      {
+        "id": 6866,
+        "count": 1935,
+        "token": "Ġdans",
+        "text": " dans"
+      },
+      {
+        "id": 7439,
+        "count": 1609,
+        "token": "ĠdÃ©",
+        "text": " dé"
+      },
+      {
+        "id": 6368,
+        "count": 1564,
+        "token": "Ġpas",
+        "text": " pas"
+      },
+      {
+        "id": 24666,
+        "count": 1429,
+        "token": "Ġpeut",
+        "text": " peut"
+      },
+      {
+        "id": 3958,
+        "count": 1337,
+        "token": "ĠÃ©",
+        "text": " é"
+      },
+      {
+        "id": 22911,
+        "count": 1330,
+        "token": "ĠÃªtre",
+        "text": " être"
+      },
+      {
+        "id": 14789,
+        "count": 1117,
+        "token": "Ġsont",
+        "text": " sont"
+      },
+      {
+        "id": 3815,
+        "count": 1056,
+        "token": "Ġil",
+        "text": " il"
+      },
+      {
+        "id": 3761,
+        "count": 1014,
+        "token": "Ġce",
+        "text": " ce"
+      },
+      {
+        "id": 9333,
+        "count": 994,
+        "token": "ĠrÃ©",
+        "text": " ré"
+      },
+      {
+        "id": 14918,
+        "count": 952,
+        "token": "Ġvotre",
+        "text": " votre"
+      },
+      {
+        "id": 9753,
+        "count": 917,
+        "token": "Ġavec",
+        "text": " avec"
+      },
+      {
+        "id": 30669,
+        "count": 912,
+        "token": "'Ã©",
+        "text": "'é"
+      },
+      {
+        "id": 16890,
+        "count": 875,
+        "token": "Ġnous",
+        "text": " nous"
+      },
+      {
+        "id": 17321,
+        "count": 837,
+        "token": "'est",
+        "text": "'est"
+      },
+      {
+        "id": 16836,
+        "count": 725,
+        "token": "Ġpou",
+        "text": " pou"
+      },
+      {
+        "id": 16559,
+        "count": 708,
+        "token": "Ġtout",
+        "text": " tout"
+      },
+      {
+        "id": 22052,
+        "count": 707,
+        "token": "'un",
+        "text": "'un"
+      },
+      {
+        "id": 55211,
+        "count": 663,
+        "token": "Ġpeuvent",
+        "text": " peuvent"
+      },
+      {
+        "id": 41487,
+        "count": 650,
+        "token": "Ġutilis",
+        "text": " utilis"
+      },
+      {
+        "id": 14508,
+        "count": 626,
+        "token": "Ġont",
+        "text": " ont"
+      },
+      {
+        "id": 21572,
+        "count": 611,
+        "token": "Ġcomme",
+        "text": " comme"
+      }
+    ],
+    "V-EN": [
+      {
+        "id": 24666,
+        "count": 1429,
+        "token": "Ġpeut",
+        "text": " peut"
+      },
+      {
+        "id": 22911,
+        "count": 1330,
+        "token": "ĠÃªtre",
+        "text": " être"
+      },
+      {
+        "id": 4403,
+        "count": 1058,
+        "token": "Ġsi",
+        "text": " si"
+      },
+      {
+        "id": 14918,
+        "count": 952,
+        "token": "Ġvotre",
+        "text": " votre"
+      },
+      {
+        "id": 16836,
+        "count": 725,
+        "token": "Ġpou",
+        "text": " pou"
+      },
+      {
+        "id": 22052,
+        "count": 707,
+        "token": "'un",
+        "text": "'un"
+      },
+      {
+        "id": 55211,
+        "count": 663,
+        "token": "Ġpeuvent",
+        "text": " peuvent"
+      },
+      {
+        "id": 41487,
+        "count": 650,
+        "token": "Ġutilis",
+        "text": " utilis"
+      },
+      {
+        "id": 21572,
+        "count": 611,
+        "token": "Ġcomme",
+        "text": " comme"
+      },
+      {
+        "id": 43667,
+        "count": 602,
+        "token": "ĠÃ©galement",
+        "text": " également"
+      },
+      {
+        "id": 10047,
+        "count": 574,
+        "token": "Ġaux",
+        "text": " aux"
+      },
+      {
+        "id": 9870,
+        "count": 541,
+        "token": "Ġmais",
+        "text": " mais"
+      },
+      {
+        "id": 27032,
+        "count": 530,
+        "token": "Ġleur",
+        "text": " leur"
+      },
+      {
+        "id": 45581,
+        "count": 530,
+        "token": "ĠdonnÃ©es",
+        "text": " données"
+      },
+      {
+        "id": 44475,
+        "count": 458,
+        "token": "Ġalors",
+        "text": " alors"
+      },
+      {
+        "id": 17276,
+        "count": 443,
+        "token": "aires",
+        "text": "aires"
+      },
+      {
+        "id": 44502,
+        "count": 441,
+        "token": "Ġcela",
+        "text": " cela"
+      },
+      {
+        "id": 38487,
+        "count": 420,
+        "token": "Ġdonc",
+        "text": " donc"
+      },
+      {
+        "id": 19463,
+        "count": 401,
+        "token": "Ġfaire",
+        "text": " faire"
+      },
+      {
+        "id": 26652,
+        "count": 399,
+        "token": "Ġces",
+        "text": " ces"
+      },
+      {
+        "id": 33401,
+        "count": 392,
+        "token": "Ġfonction",
+        "text": " fonction"
+      },
+      {
+        "id": 44266,
+        "count": 386,
+        "token": "Ġpouvez",
+        "text": " pouvez"
+      },
+      {
+        "id": 42889,
+        "count": 379,
+        "token": "ĠÃ©tait",
+        "text": " était"
+      },
+      {
+        "id": 63729,
+        "count": 365,
+        "token": "nelle",
+        "text": "nelle"
+      },
+      {
+        "id": 26293,
+        "count": 360,
+        "token": "ĠprÃ©",
+        "text": " pré"
+      }
+    ],
+    "V-FR": [
+      {
+        "id": 65251,
+        "count": 32,
+        "token": "rador",
+        "text": "rador"
+      },
+      {
+        "id": 75698,
+        "count": 18,
+        "token": "Ġfibonacci",
+        "text": " fibonacci"
+      },
+      {
+        "id": 19958,
+        "count": 16,
+        "token": "pn",
+        "text": "pn"
+      },
+      {
+        "id": 39345,
+        "count": 15,
+        "token": "onacci",
+        "text": "onacci"
+      },
+      {
+        "id": 49149,
+        "count": 12,
+        "token": "*v",
+        "text": "*v"
+      },
+      {
+        "id": 47861,
+        "count": 12,
+        "token": "ĠMerr",
+        "text": " Merr"
+      },
+      {
+        "id": 66313,
+        "count": 11,
+        "token": "ĠHut",
+        "text": " Hut"
+      },
+      {
+        "id": 15181,
+        "count": 9,
+        "token": "ĠSpeed",
+        "text": " Speed"
+      },
+      {
+        "id": 40312,
+        "count": 8,
+        "token": "obbies",
+        "text": "obbies"
+      },
+      {
+        "id": 50582,
+        "count": 7,
+        "token": "Ġsund",
+        "text": " sund"
+      },
+      {
+        "id": 50493,
+        "count": 6,
+        "token": "Ġnano",
+        "text": " nano"
+      },
+      {
+        "id": 25842,
+        "count": 6,
+        "token": "_ar",
+        "text": "_ar"
+      },
+      {
+        "id": 88365,
+        "count": 6,
+        "token": "ĠCDN",
+        "text": " CDN"
+      },
+      {
+        "id": 27277,
+        "count": 5,
+        "token": "assen",
+        "text": "assen"
+      },
+      {
+        "id": 32964,
+        "count": 5,
+        "token": "_numbers",
+        "text": "_numbers"
+      },
+      {
+        "id": 27837,
+        "count": 5,
+        "token": ",{",
+        "text": ",{"
+      },
+      {
+        "id": 56053,
+        "count": 5,
+        "token": "ĠdataSet",
+        "text": " dataSet"
+      },
+      {
+        "id": 49619,
+        "count": 5,
+        "token": "_dimension",
+        "text": "_dimension"
+      },
+      {
+        "id": 48990,
+        "count": 5,
+        "token": "indy",
+        "text": "indy"
+      },
+      {
+        "id": 24430,
+        "count": 5,
+        "token": "GP",
+        "text": "GP"
+      },
+      {
+        "id": 12636,
+        "count": 5,
+        "token": "radio",
+        "text": "radio"
+      },
+      {
+        "id": 12579,
+        "count": 5,
+        "token": "Ġmatching",
+        "text": " matching"
+      },
+      {
+        "id": 52731,
+        "count": 4,
+        "token": ")}}",
+        "text": ")}}"
+      },
+      {
+        "id": 47539,
+        "count": 4,
+        "token": "Ġturnover",
+        "text": " turnover"
+      },
+      {
+        "id": 25192,
+        "count": 4,
+        "token": "TEX",
+        "text": "TEX"
+      }
+    ],
+    "V-MIX-25FR": [
+      {
+        "id": 50853,
+        "count": 51,
+        "token": "cdot",
+        "text": "cdot"
+      },
+      {
+        "id": 65251,
+        "count": 32,
+        "token": "rador",
+        "text": "rador"
+      },
+      {
+        "id": 28152,
+        "count": 20,
+        "token": "Ġ{\\",
+        "text": " {\\"
+      },
+      {
+        "id": 19958,
+        "count": 16,
+        "token": "pn",
+        "text": "pn"
+      },
+      {
+        "id": 97894,
+        "count": 13,
+        "token": "Ġazt",
+        "text": " azt"
+      },
+      {
+        "id": 27629,
+        "count": 12,
+        "token": "ISC",
+        "text": "ISC"
+      },
+      {
+        "id": 49149,
+        "count": 12,
+        "token": "*v",
+        "text": "*v"
+      },
+      {
+        "id": 47861,
+        "count": 12,
+        "token": "ĠMerr",
+        "text": " Merr"
+      },
+      {
+        "id": 66313,
+        "count": 11,
+        "token": "ĠHut",
+        "text": " Hut"
+      },
+      {
+        "id": 9139,
+        "count": 11,
+        "token": ")}",
+        "text": ")}"
+      },
+      {
+        "id": 74878,
+        "count": 11,
+        "token": "connexion",
+        "text": "connexion"
+      },
+      {
+        "id": 70856,
+        "count": 11,
+        "token": "inus",
+        "text": "inus"
+      },
+      {
+        "id": 93338,
+        "count": 10,
+        "token": "Cad",
+        "text": "Cad"
+      },
+      {
+        "id": 87590,
+        "count": 10,
+        "token": "ĠDimit",
+        "text": " Dimit"
+      },
+      {
+        "id": 64406,
+        "count": 10,
+        "token": "Ġaccusation",
+        "text": " accusation"
+      },
+      {
+        "id": 34126,
+        "count": 9,
+        "token": "ĠReagan",
+        "text": " Reagan"
+      },
+      {
+        "id": 9877,
+        "count": 9,
+        "token": ">\"",
+        "text": ">\""
+      },
+      {
+        "id": 35111,
+        "count": 9,
+        "token": "opath",
+        "text": "opath"
+      },
+      {
+        "id": 71022,
+        "count": 8,
+        "token": "Ġwatts",
+        "text": " watts"
+      },
+      {
+        "id": 88538,
+        "count": 8,
+        "token": "Î¸",
+        "text": "θ"
+      },
+      {
+        "id": 15976,
+        "count": 8,
+        "token": "theta",
+        "text": "theta"
+      },
+      {
+        "id": 131742,
+        "count": 8,
+        "token": "idÃ©e",
+        "text": "idée"
+      },
+      {
+        "id": 6098,
+        "count": 7,
+        "token": "){",
+        "text": "){"
+      },
+      {
+        "id": 73860,
+        "count": 7,
+        "token": "arme",
+        "text": "arme"
+      },
+      {
+        "id": 40111,
+        "count": 7,
+        "token": "Parm",
+        "text": "Parm"
+      }
+    ],
+    "V-MIX-50FR": [
+      {
+        "id": 50853,
+        "count": 51,
+        "token": "cdot",
+        "text": "cdot"
+      },
+      {
+        "id": 65251,
+        "count": 32,
+        "token": "rador",
+        "text": "rador"
+      },
+      {
+        "id": 28152,
+        "count": 20,
+        "token": "Ġ{\\",
+        "text": " {\\"
+      },
+      {
+        "id": 19958,
+        "count": 16,
+        "token": "pn",
+        "text": "pn"
+      },
+      {
+        "id": 97894,
+        "count": 13,
+        "token": "Ġazt",
+        "text": " azt"
+      },
+      {
+        "id": 47861,
+        "count": 12,
+        "token": "ĠMerr",
+        "text": " Merr"
+      },
+      {
+        "id": 27629,
+        "count": 12,
+        "token": "ISC",
+        "text": "ISC"
+      },
+      {
+        "id": 49149,
+        "count": 12,
+        "token": "*v",
+        "text": "*v"
+      },
+      {
+        "id": 66313,
+        "count": 11,
+        "token": "ĠHut",
+        "text": " Hut"
+      },
+      {
+        "id": 64406,
+        "count": 10,
+        "token": "Ġaccusation",
+        "text": " accusation"
+      },
+      {
+        "id": 87590,
+        "count": 10,
+        "token": "ĠDimit",
+        "text": " Dimit"
+      },
+      {
+        "id": 93338,
+        "count": 10,
+        "token": "Cad",
+        "text": "Cad"
+      },
+      {
+        "id": 34126,
+        "count": 9,
+        "token": "ĠReagan",
+        "text": " Reagan"
+      },
+      {
+        "id": 9877,
+        "count": 9,
+        "token": ">\"",
+        "text": ">\""
+      },
+      {
+        "id": 131742,
+        "count": 8,
+        "token": "idÃ©e",
+        "text": "idée"
+      },
+      {
+        "id": 45560,
+        "count": 7,
+        "token": "ĠMH",
+        "text": " MH"
+      },
+      {
+        "id": 81825,
+        "count": 7,
+        "token": "ĠBitcoins",
+        "text": " Bitcoins"
+      },
+      {
+        "id": 6098,
+        "count": 7,
+        "token": "){",
+        "text": "){"
+      },
+      {
+        "id": 27088,
+        "count": 7,
+        "token": "ĠMarx",
+        "text": " Marx"
+      },
+      {
+        "id": 94,
+        "count": 7,
+        "token": "¡",
+        "text": "�"
+      },
+      {
+        "id": 133946,
+        "count": 7,
+        "token": "lard",
+        "text": "lard"
+      },
+      {
+        "id": 86249,
+        "count": 6,
+        "token": "ĠHurt",
+        "text": " Hurt"
+      },
+      {
+        "id": 88365,
+        "count": 6,
+        "token": "ĠCDN",
+        "text": " CDN"
+      },
+      {
+        "id": 25842,
+        "count": 6,
+        "token": "_ar",
+        "text": "_ar"
+      },
+      {
+        "id": 381,
+        "count": 6,
+        "token": "----",
+        "text": "----"
+      }
+    ],
+    "V-MIX-75FR": [
+      {
+        "id": 65251,
+        "count": 32,
+        "token": "rador",
+        "text": "rador"
+      },
+      {
+        "id": 28152,
+        "count": 20,
+        "token": "Ġ{\\",
+        "text": " {\\"
+      },
+      {
+        "id": 19958,
+        "count": 16,
+        "token": "pn",
+        "text": "pn"
+      },
+      {
+        "id": 97894,
+        "count": 13,
+        "token": "Ġazt",
+        "text": " azt"
+      },
+      {
+        "id": 47861,
+        "count": 12,
+        "token": "ĠMerr",
+        "text": " Merr"
+      },
+      {
+        "id": 49149,
+        "count": 12,
+        "token": "*v",
+        "text": "*v"
+      },
+      {
+        "id": 66313,
+        "count": 11,
+        "token": "ĠHut",
+        "text": " Hut"
+      },
+      {
+        "id": 93338,
+        "count": 10,
+        "token": "Cad",
+        "text": "Cad"
+      },
+      {
+        "id": 9877,
+        "count": 9,
+        "token": ">\"",
+        "text": ">\""
+      },
+      {
+        "id": 6098,
+        "count": 7,
+        "token": "){",
+        "text": "){"
+      },
+      {
+        "id": 94,
+        "count": 7,
+        "token": "¡",
+        "text": "�"
+      },
+      {
+        "id": 88365,
+        "count": 6,
+        "token": "ĠCDN",
+        "text": " CDN"
+      },
+      {
+        "id": 77104,
+        "count": 6,
+        "token": "*C",
+        "text": "*C"
+      },
+      {
+        "id": 50493,
+        "count": 6,
+        "token": "Ġnano",
+        "text": " nano"
+      },
+      {
+        "id": 4639,
+        "count": 6,
+        "token": "\"/>Ċ",
+        "text": "\"/>\n"
+      },
+      {
+        "id": 540,
+        "count": 6,
+        "token": "alue",
+        "text": "alue"
+      },
+      {
+        "id": 25842,
+        "count": 6,
+        "token": "_ar",
+        "text": "_ar"
+      },
+      {
+        "id": 20900,
+        "count": 6,
+        "token": "Widgets",
+        "text": "Widgets"
+      },
+      {
+        "id": 1165,
+        "count": 6,
+        "token": "={",
+        "text": "={"
+      },
+      {
+        "id": 25417,
+        "count": 6,
+        "token": "imon",
+        "text": "imon"
+      },
+      {
+        "id": 86249,
+        "count": 6,
+        "token": "ĠHurt",
+        "text": " Hurt"
+      },
+      {
+        "id": 4999,
+        "count": 6,
+        "token": ",-",
+        "text": ",-"
+      },
+      {
+        "id": 54810,
+        "count": 6,
+        "token": "ĠUNIX",
+        "text": " UNIX"
+      },
+      {
+        "id": 15988,
+        "count": 6,
+        "token": "Ġnick",
+        "text": " nick"
+      },
+      {
+        "id": 74943,
+        "count": 5,
+        "token": "ĠRodney",
+        "text": " Rodney"
+      }
+    ]
+  },
+  "seconds": 218.1
+}

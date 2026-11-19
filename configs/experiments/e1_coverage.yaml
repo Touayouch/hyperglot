@@ -1,0 +1,17 @@
+# E1 — Couverture des vocabulaires de draft (sans entraînement). Question Q4.
+# Proxy : réponses de corpus publics, pas encore les réponses régénérées par Qwen3 (phase 3).
+tokenizer: Qwen/Qwen3-1.7B   # même tokenizer que Qwen3-4B (vocab 151 936)
+seed: 0
+n_build: 20000      # réponses pour construire V-EN / V-FR / V-MIX
+n_test: 2000        # réponses séparées pour mesurer la couverture
+vocab_size: 32000
+mix_weights_fr: [0.25, 0.5, 0.75]
+show_missing: 25
+corpora:
+  fr: {repo: angeluriot/french_instruct, split: train, conversation_key: conversation, text_key: text, exclude_code: true}
+  en: {repo: HuggingFaceH4/ultrachat_200k, split: train_sft, conversation_key: messages, text_key: content}
+public_drafters:
+  angelslim_1p7b: AngelSlim/Qwen3-1.7B_eagle3
+  angelslim_4b: AngelSlim/Qwen3-4B_eagle3
+  whiflash_4b: WhiFlash/Qwen3-4B-EAGLE3
+out_dir: results/e1_coverage

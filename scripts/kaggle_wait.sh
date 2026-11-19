@@ -10,8 +10,9 @@ KERNEL_ID="${2:-hassantouayouch/eagle-fr-eval}"
 while true; do
   status="$("$KAGGLE" kernels status "$KERNEL_ID" 2>&1 | tail -n 1)"
   echo "$(date +%H:%M) $status"
-  case "${status,,}" in
-    *complete*|*error*|*cancel*) break ;;
+  # Seul le statut Kaggle compte : une coupure réseau (ConnectionError...) ne doit pas arrêter l'attente.
+  case "$status" in
+    *KernelWorkerStatus.COMPLETE*|*KernelWorkerStatus.ERROR*|*KernelWorkerStatus.CANCEL*) break ;;
   esac
   sleep 60
 done

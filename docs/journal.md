@@ -119,6 +119,44 @@ Ce qu'on sait déjà (web, **non testé**) :
     - E0 k = 3 : B1 EN 1,84 / FR 1,40, n-gram EN 1,19 / FR 1,29.
     Le mode thinking ne semble **pas** expliquer l'écart avec les 2,17 d'AngelSlim en EN, mais l'échantillon est trop petit pour conclure.
   - Avertissement nbformat « cellule sans id » : corrigé dans le générateur.
+---
+
+## Phase 2 — E1 : couverture des vocabulaires (2026-11-19)
+
+**Protocole** (`scripts/e1_coverage.py`, `configs/experiments/e1_coverage.yaml`, sortie `results/e1_coverage/`) :
+- Tokenizer de Qwen3. Une réponse « assistant » par conversation, suivie de `<|im_end|>`.
+- FR : `angeluriot/french_instruct`, sans le code. EN : `ultrachat_200k` (train_sft).
+- Pour chaque langue : 20 000 réponses pour construire les vocabulaires, et 2 000 autres réponses pour mesurer la couverture.
+- IC par bootstrap sur les réponses. Durée : 218 s sur CPU.
+
+| Vocabulaire (32k) | Couverture EN | Couverture FR | Écart FR − EN |
+|---|---|---|---|
+| AngelSlim 1.7B | 96,57 % [96,43 ; 96,70] | 78,42 % [78,13 ; 78,73] | −18,1 pts |
+| AngelSlim 4B | 97,89 % [97,75 ; 98,01] | 74,26 % [73,93 ; 74,59] | −23,6 pts |
+| WhiFlash 4B | 98,11 % [97,97 ; 98,23] | 70,43 % [70,07 ; 70,82] | −27,7 pts |
+| V-EN | 98,56 % | 78,04 % | −20,5 pts |
+| V-FR | 87,53 % | 99,75 % | +12,2 pts |
+| V-MIX 25 % FR | 98,34 % | 99,26 % | +0,9 pt |
+| V-MIX 50 % FR | 98,24 % | 99,47 % | +1,2 pt |
+| V-MIX 75 % FR | 98,01 % | 99,60 % | +1,6 pt |
+
+**Constats :**
+- **Entre 22 et 30 % des tokens d'une réponse française sont hors du draft vocab des drafters publics.** Ces tokens ne peuvent **jamais** être proposés. En anglais, cette part n'est que de 2 à 3,5 %.
+- Exemples de tokens absents :
+  - de WhiFlash : « les », « vous », « qui », « dans », « pas », « il » ;
+  - d'AngelSlim 4B : « peut », « être », « sont », « avec », « nous », « votre ».
+- **Surprise :** `<|im_end|>` est **absent du vocab d'AngelSlim 1.7B**. Ce drafter ne peut donc jamais proposer la fin de réponse. **À vérifier :** est-ce vrai aussi pour AngelSlim 4B (il n'apparaît pas dans son top des absents en FR) ?
+- **V-MIX** couvre plus de 99 % du français tout en gardant 98 % de l'anglais, soit autant ou mieux que les vocabs publics en EN. **Premier résultat favorable à l'hypothèse principale (Q4)** : un vocabulaire bilingue ne coûte presque rien en anglais.
+
+**Limites (à écrire dans le rapport) :**
+- Corpus proxy : ce ne sont pas des réponses de Qwen3. À refaire sur les réponses régénérées (phase 3) et sur les tokens générés en E0 (désormais enregistrés par `run_eval`).
+- Nos V-EN, V-FR et V-MIX sont construits sur la **même distribution** que le jeu de test. Ils sont donc avantagés face aux vocabs publics, construits sur d'autres données. La comparaison juste est entre V-EN et V-MIX, pas entre les vocabs publics et V-MIX.
+- La couverture est une **borne** : un token couvert n'est pas forcément bien prédit.
+
+- 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
+
+---
+
 - **Reprise (prochaine session) :**
   1. Relancer `scripts/check_b1.py` avec `python -u`, en peu de tokens (par ex. `--max-new-tokens 48 --k 2`), pour obtenir un τ EN/FR sur CPU.
   2. Comparer avec la valeur d'AngelSlim (τ ≈ 2,17 pour k = 2 sur MT-Bench). Faire ensuite la même chose sur Kaggle (GPU, fp16) avec plus de prompts.
