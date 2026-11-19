@@ -153,6 +153,43 @@ Ce qu'on sait déjà (web, **non testé**) :
 - Nos V-EN, V-FR et V-MIX sont construits sur la **même distribution** que le jeu de test. Ils sont donc avantagés face aux vocabs publics, construits sur d'autres données. La comparaison juste est entre V-EN et V-MIX, pas entre les vocabs publics et V-MIX.
 - La couverture est une **borne** : un token couvert n'est pas forcément bien prédit.
 
+---
+
+## Phase 1/2 — Run Kaggle complet (2026-11-19, environ 2 h 40 de session, 2 × T4, fp16)
+
+Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `results/summary.csv`. 80 questions MT-Bench par langue.
+
+**Validation B1** (AngelSlim 1.7B, k = 2, 1er tour, 512 tokens max) :
+
+| Mode | τ EN | τ FR |
+|---|---|---|
+| non-thinking | 1,878 [1,831 ; 1,927] | 1,543 [1,499 ; 1,593] |
+| thinking | 1,720 [1,692 ; 1,750] | 1,645 [1,613 ; 1,679] |
+
+- Publié par AngelSlim : 2,17. **Notre τ EN est plus bas de 0,29.** Le mode thinking n'explique pas l'écart (il donne même un τ EN plus bas). **Cause inconnue, à investiguer.** Pistes :
+  1. les indices des couches aux (décalage d'une couche ?) : tester des variantes ;
+  2. l'arithmétique bf16/H20 chez eux, fp16/T4 chez nous ;
+  3. des détails de leur benchmark (1024 tokens, Alpaca, etc.).
+
+**E0** (2 tours, 256 tokens max par tour) :
+
+| Drafter | k | τ EN | τ FR | Écart FR − EN |
+|---|---|---|---|---|
+| B1 AngelSlim | 3 | 2,101 [2,034 ; 2,173] | 1,656 [1,597 ; 1,723] | −0,45 |
+| B1 AngelSlim | 5 | 2,236 [2,149 ; 2,330] | 1,699 [1,632 ; 1,776] | −0,54 |
+| B2 n-gram | 3 | 1,384 [1,334 ; 1,439] | 1,496 [1,447 ; 1,554] | +0,11 |
+| B2 n-gram | 5 | 1,426 [1,367 ; 1,490] | 1,563 [1,503 ; 1,634] | +0,14 |
+
+- **Q1 : l'écart FR/EN existe sur Qwen3-1.7B.** τ baisse d'environ 21 % (k = 3) à 24 % (k = 5) en français. α₁ = 0,58 en EN contre 0,39 en FR (k = 3). Les IC ne se chevauchent pas.
+- Le n-gram fait **mieux en FR qu'en EN**, à vérifier : réponses FR plus répétitives, ou recopiant le prompt ? En FR, le n-gram (k = 5 : 1,56) n'est pas loin de B1 (1,70).
+
+**PROBLÈME — non-régression en fp16 :** sur le run non-thinking, la sortie spéculative n'est identique à la génération normale que pour **59/80 prompts EN et 56/80 FR**. Le test à 3 prompts (6/6) ne l'avait pas montré.
+- Cause probable (**à confirmer**) : en fp16, vérifier k + 1 tokens en une passe ne donne pas exactement les mêmes logits que de les décoder un par un (ordre des opérations différent). Quand deux tokens sont presque à égalité, l'argmax change, puis les deux sorties divergent. Ce n'est pas un bug de l'algorithme : sur CPU en fp32, les 31 tests sont exacts.
+- Impact sur τ : τ mesure bien le processus spéculatif (le drafter est comparé à l'argmax du target dans la passe de vérification), donc **les τ restent valides**. Mais le critère « sortie identique » du README n'est pas tenu en fp16. vLLM et SGLang ont la même limite.
+- **À faire :**
+  1. enregistrer la position de la première divergence et l'écart de logits (top-1 − top-2) à cet endroit, pour confirmer l'hypothèse des quasi-égalités ;
+  2. rendre la référence greedy plus stable, ou documenter un critère « identique sauf quasi-égalité ».
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---
