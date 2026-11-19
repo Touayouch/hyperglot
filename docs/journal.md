@@ -207,6 +207,21 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
 - **Hypothèse confirmée** : les divergences viennent uniquement d'**égalités d'arrondi fp16** entre deux tokens. Les logits du target sont en fp16, avec une résolution d'environ 0,016 à 0,03 à ces valeurs, donc les égalités sont fréquentes. Une passe à k + 1 tokens et une passe à 1 token arrondissent différemment. Ce n'est **pas un bug** de l'algorithme.
 - **Correctif à tester** : calculer la LM head du target en **fp32** (copie fp32 de `lm_head`, environ 1,2 Go pour 1.7B et 1,6 Go pour 4B). Cela devrait faire disparaître la plupart des égalités, mais pas les écarts venant des couches internes.
 
+## Run Kaggle v4 (2026-11-19, environ 35 min)
+
+**Correctif « LM head du target en fp32 »** (`diag_lossless_fp32head_qwen3_1p7b`, mêmes 30 prompts que v3) :
+
+| | identiques EN | identiques FR | τ EN | τ FR |
+|---|---|---|---|---|
+| fp16 pur (v3) | 15/30 | 19/30 | 1,780 | 1,428 |
+| LM head fp32 | **22/30** | **26/30** | 1,778 | 1,432 |
+
+- Le correctif supprime les égalités exactes. Les 12 divergences restantes ont un écart top-1 − top-2 de **0,002 à 0,03**. Ce sont des quasi-égalités issues des couches internes en fp16, impossibles à supprimer sans passer tout le modèle en fp32 (trop gros pour T4 en 4B).
+- τ est inchangé (les écarts sont dans les IC) : les τ mesurés jusqu'ici restent valides.
+- **Décision proposée** : utiliser `fp32_lm_head: true` par défaut pour les évaluations. Remplacer le critère du README « sortie identique » par « identique, sauf divergence sur une quasi-égalité (écart top-1 − top-2 < 0,05) ». Ce dernier critère est vérifié sur 100 % des divergences observées (38/38).
+
+**vLLM** : échec de l'**installation**. Sur Kaggle, `python -m venv` n'a pas `ensurepip`. Ce n'est pas une incompatibilité avec la T4. **Correction :** `kaggle_vllm_check.sh` utilise maintenant `uv venv` + `uv pip install vllm`. Relance prévue.
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---

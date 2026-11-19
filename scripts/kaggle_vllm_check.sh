@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Kaggle : installe vLLM dans un venv séparé (sans toucher au torch du notebook), puis mesure τ avec vLLM.
 # Phase 0 : « vLLM s'installe-t-il et tourne-t-il sur T4 ? ». Phase 1 : comparaison avec l'évaluateur maison.
+# On utilise `uv` : sur Kaggle, `python -m venv` échoue (pas d'ensurepip) — journal du 2026-11-19.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV=/kaggle/working/vllm_env
@@ -8,9 +9,10 @@ OUT="${EAGLE_FR_RESULTS:-/kaggle/working/results}/vllm_check"
 mkdir -p "$OUT"
 
 t0=$(date +%s)
-python -m venv "$ENV"
-"$ENV/bin/pip" install -q --upgrade pip
-if ! "$ENV/bin/pip" install -q vllm > "$OUT/install.log" 2>&1; then
+pip install -q uv
+rm -rf "$ENV"
+uv venv -q "$ENV" --python "$(command -v python3)"
+if ! VIRTUAL_ENV="$ENV" uv pip install -q vllm > "$OUT/install.log" 2>&1; then
   echo "=> vLLM : ÉCHEC de l'installation (voir $OUT/install.log)"
   tail -n 30 "$OUT/install.log"
   exit 1
