@@ -21,3 +21,15 @@ timestamp,experiment,target,drafter,dataset,k,turns,n_prompts,cycles,tau,ci_low,
 2026-11-19 18:31:16,diag_lossless_qwen3_1p7b,Qwen/Qwen3-1.7B,b1_angelslim,mt_bench_fr,2,1,30,7107,1.4276,1.364,1.4918,"[0.3087, 0.1189]",cuda,float16,851.4
 2026-11-19 18:52:33,diag_lossless_fp32head_qwen3_1p7b,Qwen/Qwen3-1.7B,b1_angelslim,mt_bench_en,2,1,30,5258,1.7784,1.7115,1.8483,"[0.5175, 0.2609]",cuda,float16,786.3
 2026-11-19 19:07:49,diag_lossless_fp32head_qwen3_1p7b,Qwen/Qwen3-1.7B,b1_angelslim,mt_bench_fr,2,1,30,7043,1.4316,1.3657,1.5005,"[0.3112, 0.1204]",cuda,float16,914.5
+2026-11-19 20:16:03,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b1_angelslim,mt_bench_en,3,2,80,15519,2.1682,2.1163,2.2257,"[0.6319, 0.3625, 0.1739]",cuda,float16,1266.2
+2026-11-19 20:27:27,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b1_angelslim,mt_bench_fr,3,2,80,23392,1.5301,1.4843,1.5813,"[0.3467, 0.1354, 0.048]",cuda,float16,1950.5
+2026-11-19 20:39:57,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b1_angelslim,mt_bench_en,5,2,80,14983,2.2469,2.1897,2.3114,"[0.6283, 0.3584, 0.1701, 0.0675, 0.0226]",cuda,float16,1433.7
+2026-11-19 20:57:40,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b1_whiflash,mt_bench_en,3,2,80,12846,2.6247,2.562,2.6924,"[0.7276, 0.5222, 0.3749]",cuda,float16,1055.1
+2026-11-19 21:06:18,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b1_angelslim,mt_bench_fr,5,2,80,23230,1.5414,1.4933,1.5952,"[0.3449, 0.1336, 0.0463, 0.0135, 0.0031]",cuda,float16,2330.6
+2026-11-19 21:15:33,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b1_whiflash,mt_bench_en,5,2,80,11151,3.0279,2.9269,3.1389,"[0.7166, 0.5047, 0.3563, 0.2609, 0.1894]",cuda,float16,1073.1
+2026-11-19 21:37:24,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b1_whiflash,mt_bench_fr,3,2,80,22406,1.5984,1.5427,1.6607,"[0.3406, 0.1646, 0.0932]",cuda,float16,1863.4
+2026-11-19 21:43:16,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b2_ngram,mt_bench_en,3,2,80,25402,1.3224,1.282,1.3681,"[0.169, 0.094, 0.0594]",cuda,float16,1663.7
+2026-11-19 22:11:00,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b2_ngram,mt_bench_en,5,2,80,24864,1.3517,1.3048,1.4044,"[0.1575, 0.0844, 0.051, 0.0339, 0.025]",cuda,float16,1663.5
+2026-11-19 22:13:39,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b1_whiflash,mt_bench_fr,5,2,80,21715,1.6508,1.586,1.7259,"[0.3297, 0.1541, 0.085, 0.0497, 0.0323]",cuda,float16,2175.6
+2026-11-19 22:41:10,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b2_ngram,mt_bench_fr,3,2,80,25474,1.4003,1.3608,1.441,"[0.2006, 0.1202, 0.0795]",cuda,float16,1650.4
+2026-11-19 23:08:12,e0_baselines_qwen3_4b,Qwen/Qwen3-4B,b2_ngram,mt_bench_fr,5,2,80,24674,1.4461,1.4003,1.4948,"[0.1831, 0.1067, 0.0683, 0.0499, 0.0382]",cuda,float16,1622.4

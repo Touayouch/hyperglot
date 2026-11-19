@@ -283,6 +283,25 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
   - Drafter existant : `flaitenberger/economize-eagle3-Ministral-3-8B-Instruct-2512` (4 nov. 2026, format « economize » non standard, 0 téléchargement, vocab 32 768) → baseline B1 possible si on convertit son format.
 - **Licence des données (point bloquant pour les entreprises)** : `angeluriot/french_instruct` est sous MIT, mais reprend des prompts d'**Alpaca (CC BY-NC 4.0)**, de Dolly (CC BY-SA), etc. Même en ne gardant que les prompts, la réutilisation commerciale est **à clarifier**. **À faire en phase 3** : filtrer par champ `source` pour exclure les sources non commerciales, ou utiliser des prompts à licence claire.
 
+## E0 sur Qwen3-4B, cible principale (run Kaggle v7, 2026-11-19, environ 3 h 20, LM head fp32)
+
+80 questions MT-Bench, 2 tours, 256 tokens max par tour. Résultats dans `results/e0_baselines_qwen3_4b/`.
+
+| Drafter | k | τ EN | τ FR | Écart FR/EN | α₁ EN | α₁ FR |
+|---|---|---|---|---|---|---|
+| B1 AngelSlim 4B | 3 | 2,168 [2,116 ; 2,226] | 1,530 [1,484 ; 1,581] | **−29 %** | 0,632 | 0,347 |
+| B1 AngelSlim 4B | 5 | 2,247 [2,190 ; 2,311] | 1,541 [1,493 ; 1,595] | **−31 %** | 0,628 | 0,345 |
+| B1 WhiFlash 4B | 3 | 2,625 [2,562 ; 2,692] | 1,598 [1,543 ; 1,661] | **−39 %** | 0,728 | 0,341 |
+| B1 WhiFlash 4B | 5 | 3,028 [2,927 ; 3,139] | 1,651 [1,586 ; 1,726] | **−45 %** | 0,717 | 0,330 |
+| B2 n-gram | 3 | 1,322 | 1,400 | +6 % | 0,169 | 0,201 |
+| B2 n-gram | 5 | 1,352 | 1,446 | +7 % | 0,158 | 0,183 |
+
+**Constats (Q1) :**
+- **L'écart FR/EN est plus fort sur 4B que sur 1.7B** (−29 à −45 %, contre −21 à −24 %). Tous les IC sont disjoints.
+- **Un meilleur drafter anglais n'aide presque pas en français.** WhiFlash (464k exemples, TTT 7) gagne +0,46 à +0,78 de τ en EN par rapport à AngelSlim, mais seulement +0,07 à +0,11 en FR. α₁ FR vaut environ 0,34 pour les deux. Cela concorde avec E1 : WhiFlash a la plus faible couverture FR (70,4 %), et les tokens hors vocab plafonnent l'acceptation.
+- En FR, les drafters EAGLE-3 publics (τ ≈ 1,53 à 1,65) font à peine mieux que le **n-gram sans entraînement** (1,40 à 1,45).
+- Le n-gram fait encore mieux en FR qu'en EN : à étudier (réponses FR plus répétitives ?).
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---
