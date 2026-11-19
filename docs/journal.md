@@ -190,6 +190,23 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
   1. enregistrer la position de la première divergence et l'écart de logits (top-1 − top-2) à cet endroit, pour confirmer l'hypothèse des quasi-égalités ;
   2. rendre la référence greedy plus stable, ou documenter un critère « identique sauf quasi-égalité ».
 
+## Diagnostics (2026-11-19, run Kaggle v3, environ 30 min, 30 questions MT-Bench par langue, k = 2, 1er tour)
+
+**1. Couches aux** (`diag_aux_layers_qwen3_1p7b`, 256 tokens max) :
+
+| Couches | τ EN | τ FR |
+|---|---|---|
+| [2, 14, 25] (défaut) | **1,761** [1,694 ; 1,829] | **1,395** [1,337 ; 1,458] |
+| [1, 13, 24] (−1) | 1,703 | 1,351 |
+| [3, 15, 26] (+1) | 1,605 | 1,286 |
+
+→ **La convention par défaut est la bonne** : elle donne le meilleur τ dans les deux langues. L'écart avec les 2,17 d'AngelSlim ne vient pas des couches. Il reste inexpliqué, et la précision ne semble pas en cause (le test CPU en fp32 donnait aussi environ 1,86). **Prochain test décisif :** mesurer τ avec **vLLM** (le moteur d'AngelSlim) sur les mêmes prompts. Si vLLM donne aussi environ 1,9, notre évaluateur est validé et l'écart vient de leur protocole.
+
+**2. Divergences en fp16** (`diag_lossless_qwen3_1p7b`, 512 tokens max) : identiques pour 15/30 prompts EN et 19/30 FR.
+- Sur les **26 divergences**, l'écart de logits top-1 − top-2 du greedy à la position de divergence vaut **0** (égalité parfaite) **20 fois**, et 0,016 ou 0,031 (1 à 2 pas d'arrondi fp16) **6 fois**. L'écart médian sur les autres positions est de 1,8 à 9,2.
+- **Hypothèse confirmée** : les divergences viennent uniquement d'**égalités d'arrondi fp16** entre deux tokens. Les logits du target sont en fp16, avec une résolution d'environ 0,016 à 0,03 à ces valeurs, donc les égalités sont fréquentes. Une passe à k + 1 tokens et une passe à 1 token arrondissent différemment. Ce n'est **pas un bug** de l'algorithme.
+- **Correctif à tester** : calculer la LM head du target en **fp32** (copie fp32 de `lm_head`, environ 1,2 Go pour 1.7B et 1,6 Go pour 4B). Cela devrait faire disparaître la plupart des égalités, mais pas les écarts venant des couches internes.
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---
