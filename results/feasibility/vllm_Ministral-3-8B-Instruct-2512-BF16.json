@@ -1,0 +1,26 @@
+{
+  "model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "vllm": "0.34.0",
+  "tp": 2,
+  "attempts": [
+    {
+      "extra": {},
+      "ok": true,
+      "load_seconds": 244.5
+    }
+  ],
+  "mt_bench_fr": {
+    "n_prompts": 80,
+    "tokens": 18729,
+    "seconds": 28.1,
+    "tok_per_s": 665.6,
+    "example": "**🌊 *Corse, l’Île de Beauté en Éclat : Un Voyage entre Nature, Histoire et Saveurs* 🌊**\n\n*Par [Votre Prénom] – Un blogueur voyageur épris de paysages à couper le souffle et de rencontres authentiques*\n\n---\n\n### **Introduction : Pourquoi la Corse ?**\nSi vous cherchez une destination qui allie **monta"
+  },
+  "mt_bench_en": {
+    "n_prompts": 80,
+    "tokens": 18153,
+    "seconds": 25.4,
+    "tok_per_s": 716.0,
+    "example": "# **Sun, Sand, and Soul: A Cultural Journey Through Hawaii**\n\nThere’s something magical about Hawaii—a place where golden beaches meet lush jungles, where ancient traditions blend seamlessly with modern vibes, and where every sunset paints the sky in hues of paradise. My recent trip to the Hawaiian "
+  }
+}

@@ -302,6 +302,23 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
 - En FR, les drafters EAGLE-3 publics (τ ≈ 1,53 à 1,65) font à peine mieux que le **n-gram sans entraînement** (1,40 à 1,45).
 - Le n-gram fait encore mieux en FR qu'en EN : à étudier (réponses FR plus répétitives ?).
 
+## Faisabilité Ministral 3 8B sur 2 × T4 (run Kaggle v8, 2026-11-20, environ 14 min)
+
+`mistralai/Ministral-3-8B-Instruct-2512-BF16`, résultats dans `results/feasibility/`.
+
+- **transformers, fp16, réparti sur 2 GPU : OK.**
+  - Chargement en 145 s, **8,9 Go par GPU** (LM head fp32 comprise), 34 couches.
+  - **Marge fp16 confortable** : max |h| = 640 (à comparer à 65 504), soit une marge **×102**, bien plus que Qwen3-1.7B (×4,4, max 14 872).
+  - Réponses FR et EN cohérentes et de bonne qualité.
+  - Couches aux [2, 17, 31] : features [T, 12 288], toutes finies.
+  - Évaluateur maison (n-gram) : sortie identique au greedy.
+  - Greedy HF lent (8 tok/s, pipeline sur 2 GPU) : normal, l'évaluation spéculative sera longue.
+- **Comparaison fp16 vs bf16 : non faite** (OOM au chargement bf16). C'est un défaut du script : le modèle fp16 n'était pas libéré, car les hooks gardaient des références. Pas bloquant vu la marge ×102. À corriger si besoin.
+- **vLLM 0.34, tensor parallel 2, fp16 : OK.** Format HF accepté directement, sans le mode « mistral ». **666 tok/s en FR et 716 tok/s en EN** (batch 80, 256 tokens). Pour la phase 3 : 20k réponses × environ 500 tokens ≈ 10 M tokens, soit **environ 4 à 5 h** de régénération.
+- **Risque identifié pour la phase 4 (entraînement)** : il reste environ 5,5 Go par GPU après le target. Une tête EAGLE-3 de taille standard pour hidden 4096 (MLP 14 336, lm_head 32k) fait environ 0,4B paramètres, soit environ 7 Go en fp32 avec Adam : **ça ne tient pas tel quel**. Pistes : Adam 8 bits, MLP plus étroit, poids du drafter en fp16 avec master fp32 partiel, ou gradient checkpointing côté drafter. À trancher au début de la phase 4.
+
+**Conclusion : Ministral 3 8B est faisable à 0 € sur Kaggle**, pour l'évaluation et la régénération, et probablement pour l'entraînement moyennant une optimisation de la mémoire.
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---
