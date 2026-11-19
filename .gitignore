@@ -32,7 +32,7 @@ wandb/
 *.gguf
 
 # --- Données locales (publiées sur Hugging Face, pas sur GitHub) ---
-data/
+/data/
 *.parquet
 *.arrow
 *.jsonl
