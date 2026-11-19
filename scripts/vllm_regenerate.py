@@ -53,7 +53,13 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     rows: list[dict] = []
     for name in args.inputs:
-        lines = find_input(name).read_text(encoding="utf-8").splitlines()
+        path = find_input(name)
+        if path.suffix == ".gz":  # prompts compressés (upload plus rapide)
+            import gzip
+
+            lines = gzip.open(path, "rt", encoding="utf-8").read().splitlines()
+        else:
+            lines = path.read_text(encoding="utf-8").splitlines()
         rows += [json.loads(l) for l in lines[: args.limit or None] if l.strip()]
     shards = [rows[i : i + args.shard_size] for i in range(0, len(rows), args.shard_size)]
     mine = [(j, s) for j, s in enumerate(shards) if j % args.nparts == args.part]
