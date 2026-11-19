@@ -1,0 +1,15 @@
+# Même chose que b1_check_nothink, mais en mode thinking (défaut du chat template Qwen3).
+name: b1_check_think_qwen3_1p7b
+target:
+  model_id: Qwen/Qwen3-1.7B
+  dtype: float16
+  enable_thinking: true
+drafters:
+  - {name: b1_angelslim, type: eagle3, path: AngelSlim/Qwen3-1.7B_eagle3}
+datasets: [mt_bench_en, mt_bench_fr]
+k: [2]
+turns: 1
+max_new_tokens: 512
+limit: null
+seed: 0
+check_lossless: false

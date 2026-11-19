@@ -157,8 +157,14 @@ def main() -> None:
     ap.add_argument("--config", required=True)
     ap.add_argument("--limit", type=int, help="surcharge `limit` (tests rapides)")
     ap.add_argument("--max-new-tokens", type=int)
+    ap.add_argument("--datasets", nargs="+", help="ne garder que ces jeux (ex. pour répartir sur 2 GPU)")
+    ap.add_argument("--drafters", nargs="+", help="ne garder que ces drafters (par nom)")
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    if args.datasets:
+        cfg["datasets"] = [d for d in cfg["datasets"] if d in args.datasets]
+    if args.drafters:
+        cfg["drafters"] = [d for d in cfg["drafters"] if d["name"] in args.drafters]
     if args.limit is not None:
         cfg["limit"] = args.limit
         cfg["name"] = f"{cfg['name']}__limit{args.limit}"
