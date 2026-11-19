@@ -242,6 +242,8 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
 - **SGLang : non testé.** Ce n'est plus nécessaire, puisque vLLM couvre le besoin.
 - **Framework d'entraînement : encore à décider** au début de la phase 4. SpecForge n'est pas testé sur T4. Le plan B (implémentation maison) est crédible, car la tête EAGLE-3 maison est validée contre vLLM.
 
+- **2026-11-19 — Phases 0 et 1 validées par le porteur du projet.** Lancement d'E0 sur Qwen3-4B (cible principale) : B1 AngelSlim 4B, B1 WhiFlash 4B, B2 n-gram ; MT-Bench EN (GPU 0) et FR (GPU 1) ; k = 3 et 5 ; 2 tours ; `fp32_lm_head`. Estimation : environ 4 h de session.
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---

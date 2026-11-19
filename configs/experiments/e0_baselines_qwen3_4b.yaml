@@ -3,6 +3,7 @@ name: e0_baselines_qwen3_4b
 target:
   model_id: Qwen/Qwen3-4B
   dtype: float16
+  fp32_lm_head: true      # moins de divergences fp16 (journal, run v4) ; +1,6 Go
   enable_thinking: false
   aux_layer_ids: null
 drafters:
