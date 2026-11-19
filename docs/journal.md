@@ -108,7 +108,17 @@ Ce qu'on sait déjà (web, **non testé**) :
 - 2026-11-19 — **Accès Kaggle par API** (CLI `kaggle` 2.2.5 dans le venv, jeton déjà présent dans `~/.kaggle`, hors dépôt). `scripts/kaggle_push.sh [limit]` :
   - envoie le dernier commit comme dataset **privé** `hassantouayouch/eagle-fr-code` ;
   - lance le notebook **privé** `hassantouayouch/eagle-fr-eval` sur GPU T4 x2 (`--accelerator NvidiaTeslaT4`), avec Internet activé.
-  Premier lancement : petit run de test (`limit=3`, commit 9a7fb19).
+  Premier lancement : petit run de test (`limit=3`).
+- 2026-11-19 — **Résultat du run de test Kaggle** (3 prompts par jeu ; sortie dans `results/kaggle/test_limit3/`, non commitée) :
+  - **Environnement (phase 0)** : Python 3.13.16, torch 2.11.0+cu130, CUDA 13.0, transformers 5.20.2, 2 × Tesla T4 (cc 7.5, 15,6 Go), 20,9 Go de disque libre. vLLM et SGLang ne sont pas préinstallés (leur test reste à faire). `torch.cuda.is_bf16_supported()` répond True sur T4, mais le bf16 y est émulé, pas natif : on reste en fp16.
+  - **Non-régression en fp16 sur T4 : OK.** 6/6 sorties identiques à la génération normale.
+  - **Vitesse** : environ 40 à 100 s par run de 3 prompts. Pour le run complet, on estime environ 3 h de session.
+  - Premiers chiffres (indicatifs, 3 prompts) :
+    - non-thinking, k = 2 : τ EN = 1,69, τ FR = 1,30 ;
+    - thinking, k = 2 : τ EN = 1,65, τ FR = 1,53 ;
+    - E0 k = 3 : B1 EN 1,84 / FR 1,40, n-gram EN 1,19 / FR 1,29.
+    Le mode thinking ne semble **pas** expliquer l'écart avec les 2,17 d'AngelSlim en EN, mais l'échantillon est trop petit pour conclure.
+  - Avertissement nbformat « cellule sans id » : corrigé dans le générateur.
 - **Reprise (prochaine session) :**
   1. Relancer `scripts/check_b1.py` avec `python -u`, en peu de tokens (par ex. `--max-new-tokens 48 --k 2`), pour obtenir un τ EN/FR sur CPU.
   2. Comparer avec la valeur d'AngelSlim (τ ≈ 2,17 pour k = 2 sur MT-Bench). Faire ensuite la même chose sur Kaggle (GPU, fp16) avec plus de prompts.

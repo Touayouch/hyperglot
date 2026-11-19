@@ -7,11 +7,12 @@ LIMIT = f" --limit {int(sys.argv[2])}" if len(sys.argv) > 2 and sys.argv[2] else
 
 
 def md(s):
-    cells.append({"cell_type": "markdown", "metadata": {}, "source": s.strip("\n").splitlines(keepends=True)})
+    cells.append({"cell_type": "markdown", "id": f"cell-{len(cells)}", "metadata": {}, "source": s.strip("\n").splitlines(keepends=True)})
 
 
 def code(s):
-    cells.append({"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s.strip("\n").splitlines(keepends=True)})
+    cells.append({"cell_type": "code", "id": f"cell-{len(cells)}", "metadata": {}, "execution_count": None, "outputs": [],
+                  "source": s.strip("\n").splitlines(keepends=True)})
 
 
 md("""

@@ -47,3 +47,6 @@ results/**/raw/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Sorties brutes téléchargées depuis Kaggle
+results/kaggle/
