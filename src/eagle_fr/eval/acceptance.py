@@ -77,18 +77,31 @@ def _truncate(new: list[int], eos_ids: set[int]) -> tuple[list[int], bool]:
 
 
 @torch.no_grad()
-def greedy_generate(target: Target, prompt_ids: list[int], max_new_tokens: int, eos_ids: set[int] | None = None) -> list[int]:
-    """Génération normale du target (référence pour le test de non-régression)."""
+def greedy_generate(
+    target: Target,
+    prompt_ids: list[int],
+    max_new_tokens: int,
+    eos_ids: set[int] | None = None,
+    return_margins: bool = False,
+):
+    """Génération normale du target (référence pour le test de non-régression).
+
+    Avec `return_margins`, renvoie aussi l'écart de logits top-1 − top-2 à chaque pas
+    (un petit écart = quasi-égalité, sensible aux erreurs d'arrondi fp16).
+    """
     eos_ids = eos_ids or set()
     ids = list(prompt_ids)
     logits, _, cache = target.forward(ids)
     out: list[int] = []
+    margins: list[float] = []
     while True:
-        tok = int(logits[-1].argmax())
+        top2 = logits[-1].topk(2)
+        tok = int(top2.indices[0])
         out.append(tok)
+        margins.append(float(top2.values[0] - top2.values[1]))
         ids.append(tok)
         if tok in eos_ids or len(out) >= max_new_tokens:
-            return out
+            return (out, margins) if return_margins else out
         logits, _, cache = target.forward([tok] if target.use_cache else ids, cache)
 
 

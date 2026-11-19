@@ -1,0 +1,17 @@
+# Diagnostic : en fp16 sur T4, la sortie spéculative diffère du greedy pour ~27 % des prompts.
+# On enregistre la 1re position de divergence et l'écart de logits top-1 − top-2 du greedy à cet endroit.
+# Hypothèse : les divergences tombent sur des quasi-égalités (écart ≪ écart médian).
+name: diag_lossless_qwen3_1p7b
+target:
+  model_id: Qwen/Qwen3-1.7B
+  dtype: float16
+  enable_thinking: false
+drafters:
+  - {name: b1_angelslim, type: eagle3, path: AngelSlim/Qwen3-1.7B_eagle3}
+datasets: [mt_bench_en, mt_bench_fr]
+k: [2]
+turns: 1
+max_new_tokens: 512
+limit: 30
+seed: 0
+check_lossless: true

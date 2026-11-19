@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Envoie le code (dataset privé) et lance le notebook d'évaluation sur Kaggle (GPU T4 x2, privé).
 #
-#   scripts/kaggle_push.sh            # run complet
-#   scripts/kaggle_push.sh 3          # petit run de test : 3 prompts par jeu
+#   scripts/kaggle_push.sh                       # jobs par défaut (validation B1 + E0)
+#   scripts/kaggle_push.sh --limit 3             # petit run de test : 3 prompts par jeu
+#   scripts/kaggle_push.sh --gpu0 configs/a.yaml --gpu1 configs/b.yaml   # jobs au choix
+# (les options sont celles de scripts/make_kaggle_notebook.py)
 #
 # Prérequis : jeton Kaggle dans ~/.kaggle (jamais dans le dépôt), CLI `kaggle` dans le venv.
 # Suivi :     kaggle kernels status <user>/eagle-fr-eval
 # Résultats : kaggle kernels output <user>/eagle-fr-eval -p results/kaggle/<dossier>
 set -euo pipefail
 
-LIMIT="${1:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 KAGGLE="$ROOT/.venv/bin/kaggle"
 USER_NAME="${KAGGLE_USER:-$("$KAGGLE" config view 2>/dev/null | awk -F': ' '/username/ {print $2}')}"
@@ -46,7 +47,7 @@ echo "Statut dataset : ${st:-inconnu}"
 
 # 2) Notebook -> kernel privé, GPU T4 x2, Internet activé.
 mkdir -p "$WORK/kernel"
-"$ROOT/.venv/bin/python" "$ROOT/scripts/make_kaggle_notebook.py" "$WORK/kernel/kaggle_eval.ipynb" "$LIMIT"
+"$ROOT/.venv/bin/python" "$ROOT/scripts/make_kaggle_notebook.py" "$WORK/kernel/kaggle_eval.ipynb" "$@"
 cat > "$WORK/kernel/kernel-metadata.json" <<EOF
 {
   "id": "$KERNEL_ID",
@@ -63,4 +64,4 @@ cat > "$WORK/kernel/kernel-metadata.json" <<EOF
 }
 EOF
 "$KAGGLE" kernels push -p "$WORK/kernel" --accelerator NvidiaTeslaT4
-echo "Lancé : $KERNEL_ID (limit=${LIMIT:-aucune}, commit $COMMIT)"
+echo "Lancé : $KERNEL_ID (options : ${*:-défaut}, commit $COMMIT)"

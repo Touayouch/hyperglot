@@ -78,6 +78,7 @@ def evaluate(cfg: dict) -> None:
     tok = AutoTokenizer.from_pretrained(tcfg["model_id"], revision=tcfg.get("revision"))
     model = AutoModelForCausalLM.from_pretrained(tcfg["model_id"], revision=tcfg.get("revision"), dtype=dtype).to(device)
     target = Target(model, aux_layer_ids=tcfg.get("aux_layer_ids"))
+    default_aux = list(target.aux_layer_ids)
     eos = eos_token_ids(tok, model.config)
     thinking = tcfg.get("enable_thinking", False)
     n_turns = cfg.get("turns", 1)
@@ -94,6 +95,8 @@ def evaluate(cfg: dict) -> None:
                     continue
                 if drafter is None:
                     drafter = build_drafter(dspec, target, dtype)
+                # Couches aux propres à ce drafter (diagnostic), sinon celles de la config du target.
+                target.aux_layer_ids = list(dspec.get("aux_layer_ids") or default_aux)
                 set_seed(cfg.get("seed", 0))
                 t0 = time.time()
                 per_prompt, records = [], []
@@ -102,6 +105,7 @@ def evaluate(cfg: dict) -> None:
                     messages: list[dict] = []
                     lossless = []
                     generated: list[list[int]] = []  # tokens produits par le target (utiles pour E1)
+                    divergences: list[dict] = []  # diagnostic fp16 : où et pourquoi la sortie diffère du greedy
                     for turn in row["turns"][:n_turns]:
                         messages.append({"role": "user", "content": turn})
                         ids = build_prompt_ids(tok, messages, enable_thinking=thinking)
@@ -109,7 +113,18 @@ def evaluate(cfg: dict) -> None:
                         stats.merge(res.stats)
                         generated.append(res.tokens)
                         if cfg.get("check_lossless"):
-                            lossless.append(res.tokens == greedy_generate(target, ids, max_new, eos))
+                            ref, margins = greedy_generate(target, ids, max_new, eos, return_margins=True)
+                            same = res.tokens == ref
+                            lossless.append(same)
+                            if not same:
+                                j = next((i for i, (a, b) in enumerate(zip(res.tokens, ref)) if a != b), min(len(res.tokens), len(ref)))
+                                divergences.append({
+                                    "turn": len(generated) - 1, "pos": j, "len_spec": len(res.tokens), "len_ref": len(ref),
+                                    "ref_margin_at_div": margins[j] if j < len(margins) else None,
+                                    "ref_margin_median": float(np.median(margins)) if margins else None,
+                                    "ref_token": ref[j] if j < len(ref) else None,
+                                    "spec_token": res.tokens[j] if j < len(res.tokens) else None,
+                                })
                         # Sortie identique au greedy : on peut l'utiliser comme réponse pour le tour suivant.
                         answer = tok.decode([t for t in res.tokens if t not in eos], skip_special_tokens=True)
                         messages.append({"role": "assistant", "content": answer})
@@ -118,6 +133,8 @@ def evaluate(cfg: dict) -> None:
                            "proposed": stats.proposed_per_cycle, "tau": stats.tau, "tokens": generated}
                     if lossless:
                         rec["lossless"] = lossless
+                    if divergences:
+                        rec["divergences"] = divergences
                     records.append(rec)
                     print(f"  [{dspec['name']} {ds_name} k={k}] {i + 1}/{len(prompts)} tau={stats.tau:.2f}", flush=True)
 

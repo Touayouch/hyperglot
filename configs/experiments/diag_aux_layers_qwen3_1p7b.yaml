@@ -1,0 +1,18 @@
+# Diagnostic : τ EN de B1 (1,88) < valeur publiée (2,17). Les couches aux sont-elles décalées d'une couche ?
+# Qwen3-1.7B a 28 couches : défaut vLLM/SpecForge = [2, 14, 25] (indices du tuple hidden_states de HF).
+name: diag_aux_layers_qwen3_1p7b
+target:
+  model_id: Qwen/Qwen3-1.7B
+  dtype: float16
+  enable_thinking: false
+drafters:
+  - {name: aux_default, type: eagle3, path: AngelSlim/Qwen3-1.7B_eagle3}
+  - {name: aux_minus1, type: eagle3, path: AngelSlim/Qwen3-1.7B_eagle3, aux_layer_ids: [1, 13, 24]}
+  - {name: aux_plus1, type: eagle3, path: AngelSlim/Qwen3-1.7B_eagle3, aux_layer_ids: [3, 15, 26]}
+datasets: [mt_bench_en, mt_bench_fr]
+k: [2]
+turns: 1
+max_new_tokens: 256
+limit: 30
+seed: 0
+check_lossless: false
