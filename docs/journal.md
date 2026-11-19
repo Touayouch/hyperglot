@@ -145,7 +145,7 @@ Ce qu'on sait déjà (web, **non testé**) :
 - Exemples de tokens absents :
   - de WhiFlash : « les », « vous », « qui », « dans », « pas », « il » ;
   - d'AngelSlim 4B : « peut », « être », « sont », « avec », « nous », « votre ».
-- **Surprise :** `<|im_end|>` est **absent du vocab d'AngelSlim 1.7B**. Ce drafter ne peut donc jamais proposer la fin de réponse. **À vérifier :** est-ce vrai aussi pour AngelSlim 4B (il n'apparaît pas dans son top des absents en FR) ?
+- **Surprise :** `<|im_end|>` est **absent du vocab d'AngelSlim 1.7B**. Ce drafter ne peut donc jamais proposer la fin de réponse. **Vérifié :** seul AngelSlim 1.7B est concerné. AngelSlim 4B et WhiFlash 4B contiennent bien `<|im_end|>` (151645).
 - **V-MIX** couvre plus de 99 % du français tout en gardant 98 % de l'anglais, soit autant ou mieux que les vocabs publics en EN. **Premier résultat favorable à l'hypothèse principale (Q4)** : un vocabulaire bilingue ne coûte presque rien en anglais.
 
 **Limites (à écrire dans le rapport) :**
