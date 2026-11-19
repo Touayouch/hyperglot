@@ -105,6 +105,10 @@ Ce qu'on sait déjà (web, **non testé**) :
     Test prévu : refaire la mesure avec `enable_thinking=True` sur MT-Bench EN.
 - 2026-11-19 — `data/prompts.py` : MT-Bench EN (FastChat, `question.jsonl` sur GitHub) et FR (`bofenghuang/mt-bench-french`). 80 questions, **mêmes `question_id`**. Le fichier FR contient aussi `original_turns`. Attention : certaines questions FR sont **adaptées** (la Corse au lieu d'Hawaï), donc les paires ne sont pas strictement des traductions.
 - 2026-11-19 — `eval/run_eval.py` + configs `configs/experiments/e0_baselines_qwen3_{1p7b,4b}.yaml` : 2 tours, k ∈ {3, 5}, reprise automatique (un run déjà fait est sauté). Test rapide réussi (1 prompt, 16 tokens, CPU) : JSON et `summary.csv` sont bien écrits.
+- 2026-11-19 — **Accès Kaggle par API** (CLI `kaggle` 2.2.5 dans le venv, jeton déjà présent dans `~/.kaggle`, hors dépôt). `scripts/kaggle_push.sh [limit]` :
+  - envoie le dernier commit comme dataset **privé** `hassantouayouch/eagle-fr-code` ;
+  - lance le notebook **privé** `hassantouayouch/eagle-fr-eval` sur GPU T4 x2 (`--accelerator NvidiaTeslaT4`), avec Internet activé.
+  Premier lancement : petit run de test (`limit=3`, commit 9a7fb19).
 - **Reprise (prochaine session) :**
   1. Relancer `scripts/check_b1.py` avec `python -u`, en peu de tokens (par ex. `--max-new-tokens 48 --k 2`), pour obtenir un τ EN/FR sur CPU.
   2. Comparer avec la valeur d'AngelSlim (τ ≈ 2,17 pour k = 2 sur MT-Bench). Faire ensuite la même chose sur Kaggle (GPU, fp16) avec plus de prompts.
