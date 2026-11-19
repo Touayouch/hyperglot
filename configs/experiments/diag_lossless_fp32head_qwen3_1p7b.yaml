@@ -1,0 +1,17 @@
+# Correctif testé : LM head du target en fp32. À comparer avec diag_lossless_qwen3_1p7b (mêmes prompts et
+# réglages) : 15/30 EN et 19/30 FR identiques au greedy en fp16 pur.
+name: diag_lossless_fp32head_qwen3_1p7b
+target:
+  model_id: Qwen/Qwen3-1.7B
+  dtype: float16
+  fp32_lm_head: true
+  enable_thinking: false
+drafters:
+  - {name: b1_angelslim, type: eagle3, path: AngelSlim/Qwen3-1.7B_eagle3}
+datasets: [mt_bench_en, mt_bench_fr]
+k: [2]
+turns: 1
+max_new_tokens: 512
+limit: 30
+seed: 0
+check_lossless: true

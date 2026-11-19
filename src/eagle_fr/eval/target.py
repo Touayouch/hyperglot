@@ -7,10 +7,28 @@ import torch
 from eagle_fr.model.eagle3_head import default_aux_layer_ids
 
 
+class FP32LMHead(torch.nn.Module):
+    """LM head calculée en fp32 (copie fp32 des poids).
+
+    En fp16, les logits ont une résolution d'environ 0,016-0,03 : des égalités d'arrondi entre deux
+    tokens font diverger la vérification par blocs et le décodage token par token (journal, 2026-11-19).
+    """
+
+    def __init__(self, head: torch.nn.Linear) -> None:
+        super().__init__()
+        self.weight = torch.nn.Parameter(head.weight.detach().float().clone(), requires_grad=False)
+        self.bias = None if head.bias is None else torch.nn.Parameter(head.bias.detach().float().clone(), requires_grad=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return torch.nn.functional.linear(x.float(), self.weight, self.bias)
+
+
 class Target:
-    def __init__(self, model, aux_layer_ids: list[int] | None = None, use_cache: bool = True) -> None:
+    def __init__(self, model, aux_layer_ids: list[int] | None = None, use_cache: bool = True, fp32_lm_head: bool = False) -> None:
         self.model = model.eval()
         self.use_cache = use_cache
+        if fp32_lm_head and not isinstance(model.lm_head, FP32LMHead):
+            model.lm_head = FP32LMHead(model.lm_head)
         n_layers = model.config.num_hidden_layers
         self.aux_layer_ids = list(aux_layer_ids) if aux_layer_ids is not None else default_aux_layer_ids(n_layers)
         if max(self.aux_layer_ids) > n_layers:

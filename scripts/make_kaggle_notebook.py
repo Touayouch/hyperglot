@@ -5,6 +5,7 @@
 Sans --gpu0/--gpu1 : jobs par défaut (validation B1 + E0 sur Qwen3-1.7B).
 Chaque GPU exécute ses configs l'une après l'autre ; les deux GPU tournent en parallèle.
 Un élément de job peut porter des options : "configs/x.yaml --datasets mt_bench_en".
+Un élément commençant par "!" est une commande shell brute : "!bash scripts/kaggle_vllm_check.sh".
 """
 
 import argparse
@@ -48,7 +49,9 @@ def gpu_block(gpu: int, jobs: list[str]) -> str:
         return ""
     cmds = []
     for i, job in enumerate(jobs):
-        cmds.append(f"python -u -m eagle_fr.eval.run_eval --config {job}{LIMIT} > /kaggle/working/log_gpu{gpu}_{i}.txt 2>&1")
+        # "!commande" = commande shell brute (ex. "!bash scripts/kaggle_vllm_check.sh"), sinon une config run_eval.
+        cmd = job[1:] if job.startswith("!") else f"python -u -m eagle_fr.eval.run_eval --config {job}{LIMIT}"
+        cmds.append(f"{cmd} > /kaggle/working/log_gpu{gpu}_{i}.txt 2>&1")
     return f"(export CUDA_VISIBLE_DEVICES={gpu}; " + "; ".join(cmds) + ") &\n"
 
 

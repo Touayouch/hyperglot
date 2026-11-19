@@ -77,7 +77,7 @@ def evaluate(cfg: dict) -> None:
     dtype = getattr(torch, tcfg.get("dtype", "float16" if device == "cuda" else "float32"))
     tok = AutoTokenizer.from_pretrained(tcfg["model_id"], revision=tcfg.get("revision"))
     model = AutoModelForCausalLM.from_pretrained(tcfg["model_id"], revision=tcfg.get("revision"), dtype=dtype).to(device)
-    target = Target(model, aux_layer_ids=tcfg.get("aux_layer_ids"))
+    target = Target(model, aux_layer_ids=tcfg.get("aux_layer_ids"), fp32_lm_head=tcfg.get("fp32_lm_head", False))
     default_aux = list(target.aux_layer_ids)
     eos = eos_token_ids(tok, model.config)
     thinking = tcfg.get("enable_thinking", False)

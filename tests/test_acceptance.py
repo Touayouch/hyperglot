@@ -58,6 +58,19 @@ def test_speculative_is_lossless(tiny_model, prompts, use_cache, k, kind):
         assert 1.0 <= res.stats.tau <= k + 1
 
 
+def test_fp32_lm_head_same_outputs_in_fp32(prompts):
+    """En fp32, la LM head « fp32 » ne doit rien changer (même modèle, mêmes sorties)."""
+    from transformers import Qwen3Config, Qwen3ForCausalLM
+
+    torch.manual_seed(0)
+    cfg = Qwen3Config(vocab_size=128, hidden_size=64, intermediate_size=128, num_hidden_layers=6, num_attention_heads=4,
+                      num_key_value_heads=2, head_dim=16, tie_word_embeddings=False)
+    m = Qwen3ForCausalLM(cfg).eval()
+    ref = greedy_generate(Target(m), prompts[1], 20)
+    out = greedy_generate(Target(m, fp32_lm_head=True), prompts[1], 20)
+    assert out == ref
+
+
 def test_oracle_accepts_everything(tiny_model, prompts):
     target = Target(tiny_model)
     k = 3
