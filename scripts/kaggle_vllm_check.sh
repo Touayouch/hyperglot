@@ -12,7 +12,9 @@ t0=$(date +%s)
 pip install -q uv
 rm -rf "$ENV"
 uv venv -q "$ENV" --python "$(command -v python3)"
-if ! VIRTUAL_ENV="$ENV" uv pip install -q vllm > "$OUT/install.log" 2>&1; then
+# --python explicite : sur Kaggle, `VIRTUAL_ENV=...` seul installe ailleurs (venv resté vide, run v5).
+if ! uv pip install --python "$ENV/bin/python" vllm > "$OUT/install.log" 2>&1 \
+   || ! "$ENV/bin/python" -c "import vllm" >> "$OUT/install.log" 2>&1; then
   echo "=> vLLM : ÉCHEC de l'installation (voir $OUT/install.log)"
   tail -n 30 "$OUT/install.log"
   exit 1
