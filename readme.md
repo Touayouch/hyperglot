@@ -96,17 +96,20 @@ Pistes qu'ils laissent ouvertes (citées dans leur article) :
 
 ### 3.2 Ce que EAGLE-FR apporte en plus
 
-| Point | Quickscale (2026) | EAGLE-FR (ce projet) |
-|---|---|---|
-| Modèles cibles | 1 (Llama-3.1-8B) | 2 ou plus, dont un modèle récent qui tient sur GPU gratuit (Qwen3-4B, Qwen3-1.7B) |
-| Poids publiés | Non (à vérifier) | **Oui**, sur Hugging Face, compatibles vLLM / SGLang |
-| Dataset publié | Dataset existant | **Dataset régénéré par le target, publié** |
-| Taille des données | 2k et 5k | **Courbe complète** : 1k → 5k → 20k (→ 50k si possible) |
-| Mélange FR/EN | Non testé | **Testé** : 100/0, 75/25, 50/50 |
-| Vocabulaire de draft | 32k anglais, non modifié | **Vocabulaire bilingue FR+EN** (hypothèse principale) |
-| Fine-tuning vs from scratch | Fine-tuning seulement | **Les deux comparés** |
-| Tâches d'évaluation | MT-Bench FR | MT-Bench FR + traduction EN→FR + résumé FR |
-| Matériel | A100 (payant) | **GPU gratuits (Kaggle T4)**, recette reproductible à 0 € |
+| Point | Quickscale (2026) | Drafter indien SwitchXDDD (2026) | EAGLE-FR (ce projet) |
+|---|---|---|---|
+| Langue | Français | Hindi, gujarati | **Français** |
+| Modèles cibles | 1 (Llama-3.1-8B) | 1 (Qwen3-8B) | 2 ou plus, qui tiennent sur GPU gratuit (Qwen3-4B, Qwen3-1.7B) |
+| Poids publiés | Pas officiellement (un drafter FR Llama-3.1-8B sans fiche existe sur HF, lien non confirmé) | Oui | **Oui**, compatibles vLLM / SGLang |
+| Dataset publié | Dataset existant | Non (≈ 2 100 exemples FLORES) | **Dataset régénéré par le target, publié** |
+| Taille des données | 2k et 5k | ≈ 2k | **Courbe complète** : 1k → 5k → 20k (→ 50k si possible) |
+| Mélange FR/EN | Non testé | Non (régression EN : τ 2,37 → 1,40) | **Testé** : 100/0, 75/25, 50/50, objectif : **pas de régression EN** |
+| Vocabulaire de draft | 32k anglais, non modifié | Reconstruit sur données multilingues | **V-EN / V-FR / V-MIX comparés**, avec mesure de couverture |
+| Fine-tuning vs from scratch | Fine-tuning seulement | Entraînement d'une tête | **Les deux comparés** |
+| Alternatives sans entraînement | — | — | **Comparées** (n-gram ; à étudier : OOV sampling, NanoSpec) |
+| Tâches d'évaluation | MT-Bench FR | FLORES + Aya | MT-Bench FR/EN + traduction EN→FR + résumé FR |
+| Validation de l'évaluateur | — | — | **Évaluateur maison validé contre vLLM** (écart de τ ≤ 0,006) |
+| Matériel | A100 (payant) | H100 | **GPU gratuits (Kaggle T4)**, recette reproductible à 0 € |
 
 ### 3.3 Autres travaux à connaître
 
@@ -115,8 +118,23 @@ Pistes qu'ils laissent ouvertes (citées dans leur article) :
 - **AngelSlim** (Tencent) : drafters EAGLE-3 pour la série Qwen3, dont `AngelSlim/Qwen3-4B_eagle3` et `AngelSlim/Qwen3-1.7B_eagle3`.
 - `WhiFlash/Qwen3-4B-EAGLE3` : drafter pour Qwen3-4B, entraîné sur environ 464k exemples UltraChat, draft vocab fixe de 32k. Licence **non commerciale** : à utiliser seulement comme baseline.
 - « Towards Fast Multilingual LLM Inference: Speculative Decoding and Specialized Drafters » (2024) : drafters spécialisés par langue, mais pour des drafters indépendants, pas EAGLE-3.
+- **`SwitchXDDD/multilingual-eagle3-qwen3-8b`** (juin 2026) : le travail le plus proche sur le fond. Drafter EAGLE-3 hindi/gujarati/anglais pour Qwen3-8B. Il montre le **même mécanisme** que notre hypothèse Q4 : le vocab de draft anglais ne couvre qu'environ 50 % des tokens indiens, et τ suit la couverture (r = 0,95 sur 8 langues). Il reconstruit le vocab, mais **régresse fortement en anglais** et repose sur un petit jeu de données. **À citer partout, comme Quickscale.**
+- **`VincentG1234/llama3.1-8B-eagle3-finetuned-fr`** (mars 2026) : drafter EAGLE-3 fine-tuné en français pour Llama-3.1-8B, sans fiche ni mesures.
+- `gagni/lfm3-1.7b-eagle-loco` : drafter EN+FR (vocab EN+FR) pour LiquidAI LFM3-1.7B, au format du moteur CPU LOCO (non standard).
+- Drafters bilingues chinois-anglais pour Qwen3-32B (`CMBTech/CMB-Qwen3-32B-Eagle3`, `Zhihu-ai/Zhi-Create-Qwen3-32B-Eagle3`).
+- **Vocabulaire de draft** : *SPEED-Bench* (NVIDIA, ICML 2026) montre que le vocab réduit pénalise surtout le multilingue. *VocabTrim* (ICML 2025) et *FR-Spec* (ACL 2025) réduisent le vocab de draft. *Out-of-Vocabulary Sampling* (RDK) et *NanoSpec* corrigent la couverture **sans réentraînement** : ce sont des baselines possibles.
+- *Speculative Decoding Across Languages* (2026) : l'acceptation baisse avec le niveau de ressources de la langue, et la distillation généralise mal.
 
-**Phase 0 obligatoire :** refaire une recherche (Hugging Face, arXiv, GitHub) pour vérifier qu'aucun drafter EAGLE-3 français n'a été publié entre-temps. Si c'est le cas, adapter le positionnement.
+### 3.4 Positionnement (mis à jour après la veille du 2026-11-19)
+
+Le lien entre **couverture du vocabulaire de draft** et acceptation n'est plus nouveau en soi (SwitchXDDD, SPEED-Bench). Les contributions d'EAGLE-FR sont :
+
+1. **Le français** sur des modèles récents et petits (Qwen3-4B / 1.7B), avec mesure rigoureuse de l'écart FR/EN, IC et validation contre vLLM.
+2. **Une étude systématique** que personne n'a publiée : courbe de taille des données, ratio FR/EN, V-EN / V-FR / V-MIX, fine-tuning vs from scratch.
+3. **Gagner en français sans perdre en anglais** : c'est la limite principale des travaux précédents. Notre E1 montre que V-MIX couvre plus de 99 % des tokens FR tout en gardant environ 98 % des tokens EN.
+4. **Une recette reproductible à 0 €** (Kaggle T4), avec poids, dataset et notebooks publics.
+
+**Phase 0 (faite le 2026-11-18/19, voir `docs/journal.md`) :** aucun drafter EAGLE-3 français pour Qwen3 au format standard n'a été trouvé. Refaire une veille rapide avant la publication (phase 6).
 
 ---
 
@@ -455,6 +473,12 @@ Tâches :
 - *Speculative Decoding Across Languages*, arXiv:2605.30580.
 - *The Disparate Impacts of Speculative Decoding*, arXiv:2510.02128.
 - *Towards Fast Multilingual LLM Inference: Speculative Decoding and Specialized Drafters*, arXiv:2406.16758.
+- SwitchXDDD, *Multilingual EAGLE-3 Draft Head for Qwen3-8B (Hindi / Gujarati / English)*, 2026 — https://huggingface.co/SwitchXDDD/multilingual-eagle3-qwen3-8b
+- *SPEED-Bench: A Unified and Diverse Benchmark for Speculative Decoding*, arXiv:2604.09557 (ICML 2026).
+- *VocabTrim: Vocabulary Pruning for Efficient Speculative Decoding in LLMs*, arXiv:2506.22694 (ICML 2025).
+- *FR-Spec: Accelerating Large-Vocabulary Language Models via Frequency-Ranked Speculative Sampling*, arXiv:2502.14856 (ACL 2025).
+- *Out-of-Vocabulary Sampling Boosts Speculative Decoding*, arXiv:2506.03206.
+- *NanoSpec: Accelerating Speculative Decoding using Minimalist In-Context Vocabularies*, arXiv:2605.26444.
 - *FastDraft: How to Train Your Draft*, arXiv:2411.11055.
 - *SpecForge: A Flexible and Efficient Open-Source Training Framework for Speculative Decoding*, arXiv:2603.18567 — https://github.com/sgl-project/SpecForge
 - vLLM Speculators — https://blog.vllm.ai/2025/12/13/speculators-v030.html
