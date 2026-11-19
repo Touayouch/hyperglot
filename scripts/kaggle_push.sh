@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Envoie le code (dataset privé) et lance le notebook d'évaluation sur Kaggle (GPU T4 x2, privé).
+#
+#   scripts/kaggle_push.sh            # run complet
+#   scripts/kaggle_push.sh 3          # petit run de test : 3 prompts par jeu
+#
+# Prérequis : jeton Kaggle dans ~/.kaggle (jamais dans le dépôt), CLI `kaggle` dans le venv.
+# Suivi :     kaggle kernels status <user>/eagle-fr-eval
+# Résultats : kaggle kernels output <user>/eagle-fr-eval -p results/kaggle/<dossier>
+set -euo pipefail
+
+LIMIT="${1:-}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+KAGGLE="$ROOT/.venv/bin/kaggle"
+USER_NAME="${KAGGLE_USER:-$("$KAGGLE" config view 2>/dev/null | awk -F': ' '/username/ {print $2}')}"
+USER_NAME="${USER_NAME:-hassantouayouch}"
+DS_ID="$USER_NAME/eagle-fr-code"
+KERNEL_ID="$USER_NAME/eagle-fr-eval"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+cd "$ROOT"
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Attention : modifications non commitées (seul le dernier commit est envoyé)." >&2
+fi
+COMMIT="$(git rev-parse --short HEAD)"
+
+# 1) Code -> dataset privé (contenu du dernier commit uniquement : pas de secrets, pas de .venv).
+mkdir -p "$WORK/ds"
+git archive --format=tar --prefix=eagle-fr/ HEAD | tar -x -C "$WORK/ds"
+cat > "$WORK/ds/dataset-metadata.json" <<EOF
+{"title": "eagle-fr-code", "id": "$DS_ID", "licenses": [{"name": "apache-2.0"}]}
+EOF
+if "$KAGGLE" datasets status "$DS_ID" >/dev/null 2>&1; then
+  "$KAGGLE" datasets version -p "$WORK/ds" -m "commit $COMMIT" -r zip -q
+else
+  "$KAGGLE" datasets create -p "$WORK/ds" -r zip -q   # privé par défaut
+fi
+echo "Dataset $DS_ID à jour (commit $COMMIT). Attente du traitement par Kaggle..."
+for _ in $(seq 1 30); do
+  st="$("$KAGGLE" datasets status "$DS_ID" 2>/dev/null || true)"
+  [ "$st" = "ready" ] && break
+  sleep 10
+done
+echo "Statut dataset : ${st:-inconnu}"
+
+# 2) Notebook -> kernel privé, GPU T4 x2, Internet activé.
+mkdir -p "$WORK/kernel"
+"$ROOT/.venv/bin/python" "$ROOT/scripts/make_kaggle_notebook.py" "$WORK/kernel/kaggle_eval.ipynb" "$LIMIT"
+cat > "$WORK/kernel/kernel-metadata.json" <<EOF
+{
+  "id": "$KERNEL_ID",
+  "title": "eagle-fr-eval",
+  "code_file": "kaggle_eval.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["$DS_ID"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
+EOF
+"$KAGGLE" kernels push -p "$WORK/kernel" --accelerator NvidiaTeslaT4
+echo "Lancé : $KERNEL_ID (limit=${LIMIT:-aucune}, commit $COMMIT)"
