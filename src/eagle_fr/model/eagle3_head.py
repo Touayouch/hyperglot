@@ -1,0 +1,215 @@
+"""Tête EAGLE-3 en PyTorch pur (plan B du README, section 6.3).
+
+Architecture (même convention que SpecForge / vLLM / SGLang) :
+
+    f = fc( concat(h_bas, h_milieu, h_haut) )        # 3H -> H   (seulement au 1er pas)
+    x = concat( input_layernorm(emb(token)), hidden_norm(f) )   # 2H
+    f' = f + attn(x)  ;  f' = f' + mlp(post_attention_layernorm(f'))
+    logits_draft = lm_head( norm(f') )                # sur le draft vocab
+    token_target = token_draft + d2t[token_draft]
+
+Aux pas suivants (TTT / inférence), f' remplace f (sans repasser par fc).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+@dataclass
+class Eagle3Config:
+    hidden_size: int
+    intermediate_size: int
+    num_attention_heads: int
+    num_key_value_heads: int
+    vocab_size: int  # vocabulaire du target
+    draft_vocab_size: int
+    head_dim: int | None = None
+    rms_norm_eps: float = 1e-6
+    rope_theta: float = 1_000_000.0
+    max_position_embeddings: int = 40960
+    target_hidden_size: int | None = None  # si différent de hidden_size
+    # Indices dans le tuple `hidden_states` de HF (0 = embeddings). None -> défaut (2, L//2, L-3).
+    aux_hidden_state_layer_ids: list[int] | None = None
+    extra: dict = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.head_dim is None:
+            self.head_dim = self.hidden_size // self.num_attention_heads
+        if self.target_hidden_size is None:
+            self.target_hidden_size = self.hidden_size
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Eagle3Config":
+        known = {f for f in cls.__dataclass_fields__ if f != "extra"}
+        kwargs = {k: d[k] for k in known if k in d and d[k] is not None}
+        # Les configs publiques nomment parfois les couches aux autrement.
+        for alt in ("eagle_aux_hidden_state_layer_ids", "aux_hidden_state_layer_ids"):
+            if d.get(alt) is not None:
+                kwargs["aux_hidden_state_layer_ids"] = list(d[alt])
+        if isinstance(d.get("eagle_config"), dict):
+            ids = d["eagle_config"].get("eagle_aux_hidden_state_layer_ids")
+            if ids is not None:
+                kwargs["aux_hidden_state_layer_ids"] = list(ids)
+        if "rope_theta" not in kwargs and isinstance(d.get("rope_parameters"), dict):
+            kwargs["rope_theta"] = d["rope_parameters"].get("rope_theta", 1_000_000.0)
+        kwargs["extra"] = {k: v for k, v in d.items() if k not in known}
+        return cls(**kwargs)
+
+    def to_dict(self) -> dict:
+        d = dict(self.extra)
+        d.update(
+            {
+                "architectures": ["LlamaForCausalLMEagle3"],
+                "model_type": "llama",
+                "hidden_size": self.hidden_size,
+                "intermediate_size": self.intermediate_size,
+                "num_attention_heads": self.num_attention_heads,
+                "num_key_value_heads": self.num_key_value_heads,
+                "num_hidden_layers": 1,
+                "head_dim": self.head_dim,
+                "vocab_size": self.vocab_size,
+                "draft_vocab_size": self.draft_vocab_size,
+                "rms_norm_eps": self.rms_norm_eps,
+                "rope_theta": self.rope_theta,
+                "max_position_embeddings": self.max_position_embeddings,
+                "hidden_act": "silu",
+                "tie_word_embeddings": False,
+            }
+        )
+        if self.target_hidden_size != self.hidden_size:
+            d["target_hidden_size"] = self.target_hidden_size
+        if self.aux_hidden_state_layer_ids is not None:
+            d["eagle_aux_hidden_state_layer_ids"] = list(self.aux_hidden_state_layer_ids)
+        return d
+
+
+def default_aux_layer_ids(num_target_layers: int) -> list[int]:
+    """Indices dans `outputs.hidden_states` (HF) : entrée des couches 2, L//2 et L-3, comme vLLM / SpecForge."""
+    return [2, num_target_layers // 2, num_target_layers - 3]
+
+
+class RMSNorm(nn.Module):
+    def __init__(self, dim: int, eps: float) -> None:
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        dtype = x.dtype
+        x = x.float()  # en fp32 : évite les overflows fp16 (T4)
+        x = x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps)
+        return self.weight * x.to(dtype)
+
+
+def _rope(positions: torch.Tensor, head_dim: int, theta: float, dtype: torch.dtype) -> tuple[torch.Tensor, torch.Tensor]:
+    inv_freq = 1.0 / (theta ** (torch.arange(0, head_dim, 2, device=positions.device, dtype=torch.float32) / head_dim))
+    freqs = positions.float()[:, None] * inv_freq[None, :]
+    emb = torch.cat((freqs, freqs), dim=-1)
+    return emb.cos().to(dtype), emb.sin().to(dtype)
+
+
+def _rotate_half(x: torch.Tensor) -> torch.Tensor:
+    x1, x2 = x.chunk(2, dim=-1)
+    return torch.cat((-x2, x1), dim=-1)
+
+
+class Eagle3Attention(nn.Module):
+    def __init__(self, cfg: Eagle3Config) -> None:
+        super().__init__()
+        self.cfg = cfg
+        h, hd = cfg.hidden_size, cfg.head_dim
+        self.q_proj = nn.Linear(2 * h, cfg.num_attention_heads * hd, bias=False)
+        self.k_proj = nn.Linear(2 * h, cfg.num_key_value_heads * hd, bias=False)
+        self.v_proj = nn.Linear(2 * h, cfg.num_key_value_heads * hd, bias=False)
+        self.o_proj = nn.Linear(cfg.num_attention_heads * hd, h, bias=False)
+
+    def forward(self, x: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
+        b, t, _ = x.shape
+        cfg = self.cfg
+        q = self.q_proj(x).view(b, t, cfg.num_attention_heads, cfg.head_dim).transpose(1, 2)
+        k = self.k_proj(x).view(b, t, cfg.num_key_value_heads, cfg.head_dim).transpose(1, 2)
+        v = self.v_proj(x).view(b, t, cfg.num_key_value_heads, cfg.head_dim).transpose(1, 2)
+        cos, sin = _rope(positions, cfg.head_dim, cfg.rope_theta, q.dtype)
+        q = q * cos + _rotate_half(q) * sin
+        k = k * cos + _rotate_half(k) * sin
+        rep = cfg.num_attention_heads // cfg.num_key_value_heads
+        k = k.repeat_interleave(rep, dim=1)
+        v = v.repeat_interleave(rep, dim=1)
+        out = F.scaled_dot_product_attention(q, k, v, is_causal=True, scale=1.0 / math.sqrt(cfg.head_dim))
+        return self.o_proj(out.transpose(1, 2).reshape(b, t, -1))
+
+
+class Eagle3MLP(nn.Module):
+    def __init__(self, cfg: Eagle3Config) -> None:
+        super().__init__()
+        self.gate_proj = nn.Linear(cfg.hidden_size, cfg.intermediate_size, bias=False)
+        self.up_proj = nn.Linear(cfg.hidden_size, cfg.intermediate_size, bias=False)
+        self.down_proj = nn.Linear(cfg.intermediate_size, cfg.hidden_size, bias=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.down_proj(F.silu(self.gate_proj(x)) * self.up_proj(x))
+
+
+class Eagle3DecoderLayer(nn.Module):
+    def __init__(self, cfg: Eagle3Config) -> None:
+        super().__init__()
+        self.input_layernorm = RMSNorm(cfg.hidden_size, cfg.rms_norm_eps)
+        self.hidden_norm = RMSNorm(cfg.hidden_size, cfg.rms_norm_eps)
+        self.self_attn = Eagle3Attention(cfg)
+        self.post_attention_layernorm = RMSNorm(cfg.hidden_size, cfg.rms_norm_eps)
+        self.mlp = Eagle3MLP(cfg)
+
+    def forward(self, input_emb: torch.Tensor, hidden: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
+        residual = hidden
+        x = torch.cat((self.input_layernorm(input_emb), self.hidden_norm(hidden)), dim=-1)
+        hidden = residual + self.self_attn(x, positions)
+        hidden = hidden + self.mlp(self.post_attention_layernorm(hidden))
+        return hidden
+
+
+class Eagle3Head(nn.Module):
+    """Tête EAGLE-3. Les embeddings de tokens sont ceux du target (passés en argument) sauf si le checkpoint en contient."""
+
+    def __init__(self, cfg: Eagle3Config) -> None:
+        super().__init__()
+        self.cfg = cfg
+        self.fc = nn.Linear(3 * cfg.target_hidden_size, cfg.hidden_size, bias=False)
+        self.midlayer = Eagle3DecoderLayer(cfg)
+        self.norm = RMSNorm(cfg.hidden_size, cfg.rms_norm_eps)
+        self.lm_head = nn.Linear(cfg.hidden_size, cfg.draft_vocab_size, bias=False)
+        self.embed_tokens: nn.Embedding | None = None
+        # d2t : décalage draft -> target (target_id = draft_id + d2t[draft_id]). t2d : masque bool sur le vocab target.
+        self.register_buffer("d2t", torch.zeros(cfg.draft_vocab_size, dtype=torch.long))
+        self.register_buffer("t2d", torch.zeros(cfg.vocab_size, dtype=torch.bool))
+
+    def set_vocab_mapping(self, draft_to_target_ids: torch.Tensor) -> None:
+        """`draft_to_target_ids[i]` = id target du token draft i (strictement croissant de préférence)."""
+        ids = draft_to_target_ids.long().to(self.d2t.device)
+        assert ids.numel() == self.cfg.draft_vocab_size
+        self.d2t.copy_(ids - torch.arange(ids.numel(), device=ids.device))
+        self.t2d.zero_()
+        self.t2d[ids] = True
+
+    def draft_to_target(self, draft_ids: torch.Tensor) -> torch.Tensor:
+        return draft_ids + self.d2t[draft_ids]
+
+    def fuse(self, aux_hidden: torch.Tensor) -> torch.Tensor:
+        """aux_hidden : [..., 3*H_target] -> [..., H]."""
+        return self.fc(aux_hidden)
+
+    def step(
+        self, input_emb: torch.Tensor, hidden: torch.Tensor, positions: torch.Tensor, last_only: bool = False
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Un passage dans la couche. Renvoie (logits draft vocab, hidden de sortie pré-norm).
+
+        `last_only` : logits seulement pour la dernière position (inférence ; évite T x 32k inutiles).
+        """
+        out = self.midlayer(input_emb, hidden, positions)
+        h = out[:, -1:] if last_only else out
+        return self.lm_head(self.norm(h)), out

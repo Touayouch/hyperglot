@@ -1,0 +1,18 @@
+# E0 — Baselines sur la cible de développement (Qwen3-1.7B). Question Q1.
+name: e0_baselines_qwen3_1p7b
+target:
+  model_id: Qwen/Qwen3-1.7B
+  dtype: float16          # T4 : pas de bf16
+  enable_thinking: false  # décision du 2026-11-18
+  aux_layer_ids: null     # défaut [2, L//2, L-3]
+drafters:
+  - {name: b1_angelslim, type: eagle3, path: AngelSlim/Qwen3-1.7B_eagle3}
+  - {name: b2_ngram, type: ngram, max_n: 4}
+  # B0 (sans draft) vaut τ = 1 par définition : inutile de le calculer.
+datasets: [mt_bench_en, mt_bench_fr]
+k: [3, 5]
+turns: 2
+max_new_tokens: 256
+limit: null
+seed: 0
+check_lossless: false

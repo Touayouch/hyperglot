@@ -69,3 +69,44 @@ Ce qu'on sait déjà (web, **non testé**) :
 - **2026-11-18 — Target principal : `Qwen/Qwen3-4B` en mode non-thinking** (`enable_thinking=False`), et pas `Qwen3-4B-Instruct-2507`. Raison : les drafters de référence B1 (AngelSlim, WhiFlash) visent ce modèle. Validé par le porteur du projet.
 - Moteur de génération : _en attente du test Kaggle_
 - Framework d'entraînement : _en attente du test Kaggle_
+- **2026-11-18 — Passage à la phase 1 validé par le porteur du projet**, sans attendre le test Kaggle. Ce test n'est pas bloquant : l'évaluateur maison est obligatoire de toute façon et se développe sur CPU. Les choix de moteur et de framework restent à faire après le test (fin de phase 1 au plus tard).
+
+---
+
+## Phase 1 — Squelette et évaluateur
+
+- 2026-11-18 — Environnement local : WSL Ubuntu, Python 3.12.3, CPU seulement (12 cœurs, 15 Go de RAM, pas de GPU). Dans le venv `.venv` : torch 2.15.0+cpu, transformers 5.23.0.
+- 2026-11-18 — Code écrit :
+  - `model/eagle3_head.py` : tête EAGLE-3 en PyTorch pur ;
+  - `model/io.py` : chargement et sauvegarde au format public ;
+  - `eval/target.py` : target + hidden states aux + KV cache ;
+  - `eval/drafters.py` : EAGLE-3, n-gram (B2), aucun (B0), oracle et constant pour les tests ;
+  - `eval/acceptance.py` : boucle spéculative greedy en chaîne, τ, α_i ;
+  - `eval/stats.py` : bootstrap sur les prompts.
+- 2026-11-18 — **Problème :** dans transformers 5, `DynamicCache.crop(n)` refuse un n positif. **Correction :** on appelle `crop(-nb_tokens_à_retirer)`, qui fonctionne avec la v4 et la v5.
+- 2026-11-18 — **Tests CPU : 31 réussis.** La sortie spéculative est identique à la génération normale pour B0, n-gram, oracle, constant et EAGLE-3 aléatoire, avec k = 3 et 5, avec et sans cache. Notre génération greedy est identique à `model.generate`.
+- 2026-11-18 — Format du checkpoint `AngelSlim/Qwen3-1.7B_eagle3` : `pytorch_model.bin` en fp16, avec les clés `fc`, `midlayer.*`, `norm`, `lm_head` (32000 × 2048), `d2t` (int64) et `t2d` (bool, 151936). Il n'y a pas d'`embed_tokens` : la tête utilise les embeddings du target. Le dépôt contient `License_AngelSlim_model_and_dataset.txt` (Apache 2.0 d'après une copie vue sur le web, **texte complet à relire**).
+- Convention des couches aux : indices `hidden_states` HF = [2, L//2, L-3], comme vLLM et SpecForge. Pour Qwen3-1.7B (28 couches), cela donne [2, 14, 25] ; pour Qwen3-4B (36 couches), [2, 18, 33]. **Validé** si le τ de B1 est cohérent avec la valeur publiée (voir ci-dessous).
+- 2026-11-19 — **Premier test réel** (Qwen3-1.7B + `AngelSlim/Qwen3-1.7B_eagle3`, CPU fp32, 1 prompt) : le drafter propose « ynthesis is is » et le target prédit « ynthesis is a a ». Les 2 premiers tokens sont acceptés, ce qui suggère que le chargement et les couches aux sont corrects. **Pas encore de mesure de τ.**
+- 2026-11-19 — **Problème :** sur CPU (6 threads), une vérification du target prend environ 1,3 s, et le drafter recalculait la LM head (32k) sur toute la séquence. **Correction :** calcul des logits du drafter sur la dernière position seulement (`last_only=True`). Le premier run complet a été arrêté après environ 35 min sans résultat, faute d'affichage de progression.
+- 2026-11-19 — **Premier τ réel** (`results/check_b1_cpu_qwen3_1p7b_small.json`) : Qwen3-1.7B + AngelSlim B1, CPU fp32, k = 2, 48 tokens max, 4 prompts écrits à la main par langue (parallèles EN/FR), mode non-thinking.
+
+  | Langue | τ | IC 95 % (bootstrap) | α₁ | α₂ |
+  |---|---|---|---|---|
+  | EN | 1,86 | [1,72 ; 2,00] | 0,549 | 0,314 |
+  | FR | 1,31 | [1,23 ; 1,43] | 0,248 | 0,062 |
+
+  - **Écart FR/EN net** : les intervalles ne se chevauchent pas. C'est un premier signal pour Q1, mais l'échantillon est tout petit : à confirmer sur MT-Bench complet.
+  - **τ EN = 1,86, contre 2,17 publié par AngelSlim** (k = 2, MT-Bench, vLLM). Écart à expliquer. Hypothèses **à vérifier** :
+    1. AngelSlim a peut-être évalué en mode thinking (le chat template de Qwen3 l'active par défaut) ;
+    2. seulement 4 prompts et 48 tokens ;
+    3. fp32 chez nous contre bf16 chez eux ;
+    4. un détail d'implémentation de la tête.
+    Test prévu : refaire la mesure avec `enable_thinking=True` sur MT-Bench EN.
+- 2026-11-19 — `data/prompts.py` : MT-Bench EN (FastChat, `question.jsonl` sur GitHub) et FR (`bofenghuang/mt-bench-french`). 80 questions, **mêmes `question_id`**. Le fichier FR contient aussi `original_turns`. Attention : certaines questions FR sont **adaptées** (la Corse au lieu d'Hawaï), donc les paires ne sont pas strictement des traductions.
+- 2026-11-19 — `eval/run_eval.py` + configs `configs/experiments/e0_baselines_qwen3_{1p7b,4b}.yaml` : 2 tours, k ∈ {3, 5}, reprise automatique (un run déjà fait est sauté). Test rapide réussi (1 prompt, 16 tokens, CPU) : JSON et `summary.csv` sont bien écrits.
+- **Reprise (prochaine session) :**
+  1. Relancer `scripts/check_b1.py` avec `python -u`, en peu de tokens (par ex. `--max-new-tokens 48 --k 2`), pour obtenir un τ EN/FR sur CPU.
+  2. Comparer avec la valeur d'AngelSlim (τ ≈ 2,17 pour k = 2 sur MT-Bench). Faire ensuite la même chose sur Kaggle (GPU, fp16) avec plus de prompts.
+  3. Écrire `eval/run_eval.py` (MT-Bench EN/FR) et les configs YAML.
+  4. Test d'environnement Kaggle (phase 0) : toujours à faire.

@@ -1,0 +1,18 @@
+# E0 — Baselines sur la cible principale (Qwen3-4B). Question Q1.
+name: e0_baselines_qwen3_4b
+target:
+  model_id: Qwen/Qwen3-4B
+  dtype: float16
+  enable_thinking: false
+  aux_layer_ids: null
+drafters:
+  - {name: b1_angelslim, type: eagle3, path: AngelSlim/Qwen3-4B_eagle3}
+  - {name: b1_whiflash, type: eagle3, path: WhiFlash/Qwen3-4B-EAGLE3}  # CC BY-NC-SA : comparaison seulement
+  - {name: b2_ngram, type: ngram, max_n: 4}
+datasets: [mt_bench_en, mt_bench_fr]
+k: [3, 5]
+turns: 2
+max_new_tokens: 256
+limit: null
+seed: 0
+check_lossless: false

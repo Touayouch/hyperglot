@@ -1,0 +1,59 @@
+{
+  "target": "Qwen/Qwen3-1.7B",
+  "drafter": "AngelSlim/Qwen3-1.7B_eagle3",
+  "dtype": "float32",
+  "device": "cpu",
+  "max_new_tokens": 48,
+  "aux_layer_ids": [
+    2,
+    14,
+    25
+  ],
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "transformers": "5.23.0",
+    "python": "3.12.3"
+  },
+  "runs": {
+    "en_k2": {
+      "k": 2,
+      "cycles": 102,
+      "tau": 1.8627450980392157,
+      "alpha": [
+        0.5490196078431373,
+        0.3137254901960784
+      ],
+      "alpha_conditional": [
+        0.5490196078431373,
+        0.5714285714285714
+      ],
+      "bootstrap": {
+        "tau": 1.8627450980392157,
+        "ci_low": 1.7207207207207207,
+        "ci_high": 2.0,
+        "n_prompts": 4
+      },
+      "seconds": 108.7
+    },
+    "fr_k2": {
+      "k": 2,
+      "cycles": 145,
+      "tau": 1.3103448275862069,
+      "alpha": [
+        0.2482758620689655,
+        0.06206896551724138
+      ],
+      "alpha_conditional": [
+        0.2482758620689655,
+        0.25
+      ],
+      "bootstrap": {
+        "tau": 1.3103448275862069,
+        "ci_low": 1.2337662337662338,
+        "ci_high": 1.4253731343283582,
+        "n_prompts": 4
+      },
+      "seconds": 142.5
+    }
+  }
+}
