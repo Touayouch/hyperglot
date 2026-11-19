@@ -37,6 +37,34 @@ Décisions, problèmes et vérifications, avec la date. Ce qui n'est pas sûr es
 
 ---
 
+### Veille approfondie (2026-11-19) — projets proches
+
+Recherche web, API Hugging Face (environ 2 000 modèles « eagle3 / speculator / drafter » passés en revue) et GitHub.
+
+**Conclusion : aucun projet ne fait la même chose** (drafters EAGLE-3 français pour Qwen3, étude systématique, recette à 0 €). Mais deux travaux recouvrent une partie de notre hypothèse principale, et il **faut les citer** :
+
+1. **`SwitchXDDD/multilingual-eagle3-qwen3-8b`** (juin 2026, Apache-2.0) : drafter EAGLE-3 pour Qwen3-8B en **hindi / gujarati / anglais**. **Même mécanisme que notre E1** : le draft vocab anglais de 32k ne couvre qu'environ 50 % des tokens indiens. Ils reconstruisent le vocab sur des données multilingues, et observent que τ suit la couverture (**r = +0,95 sur 8 langues**). Données : environ 2 100 exemples FLORES régénérés par la cible.
+   - **Limites qu'ils signalent** : forte **régression en anglais** (τ 2,37 → 1,40), un seul domaine, petit jeu de données, un seul seed.
+   - Une étude « Cross-Lingual EAGLE-3 for Indic Languages » est annoncée (« link TBD ») : introuvable pour l'instant.
+   - **Conséquence pour nous :** le mécanisme « couverture du vocab » n'est plus une découverte en soi. **Notre apport** : le français, une étude systématique (taille des données, ratio FR/EN, vocab V-MIX, fine-tuning vs from scratch), et surtout **sans régression en anglais** grâce au mélange, là où ils échouent.
+2. **`VincentG1234/llama3.1-8B-eagle3-finetuned-fr`** (mars 2026, MIT, format `speculators`, cible Llama-3.1-8B, draft vocab 32k, sans fiche descriptive, 35 téléchargements). C'est un drafter EAGLE-3 **fine-tuné en français**. Lien avec Quickscale **non confirmé** (même cible, même format, publié un mois avant leur article). Ce n'est pas pour Qwen3, et il n'y a ni mesure ni description.
+3. Déjà connus : Quickscale (Llama-3.1-8B, fine-tuning 5k, sans poids officiels publiés) et `gagni/lfm3-1.7b-eagle-loco` (LFM3, EN+FR, format propriétaire).
+
+**Autres travaux à citer :**
+- *Speculative Decoding Across Languages* / *…and the Curse of Multilinguality* (arXiv 2605.30580) : acceptation liée au niveau de ressources de la langue ; la distillation généralise mal.
+- **SPEED-Bench** (NVIDIA, ICML 2026, arXiv 2604.09557) : le vocab réduit des drafters EAGLE-3 pénalise surtout la catégorie multilingue (environ 72 % de couverture à 16k tokens, contre environ 90 % en moyenne).
+- **VocabTrim** (ICML 2025, arXiv 2506.22694) : réduction du vocab de draft ; signale le risque pour les tâches multilingues.
+- **FR-Spec** (ACL 2025, arXiv 2502.14856) : draft sur un sous-vocabulaire classé par fréquence.
+- **Alternatives sans réentraînement** au problème de couverture, à considérer comme **baselines** : *Out-of-Vocabulary Sampling* (RDK, arXiv 2506.03206) et **NanoSpec** (vocab dynamique par contexte, arXiv 2605.26444).
+- *Towards Fast Multilingual LLM Inference* (arXiv 2406.16758) : drafters spécialisés par langue, mais pas EAGLE.
+- Drafters bilingues **chinois-anglais** pour Qwen3-32B (`CMBTech/CMB-Qwen3-32B-Eagle3`, `Zhihu-ai/Zhi-Create-Qwen3-32B-Eagle3`) : même idée de mélange, autre langue.
+- GitHub `kasheww-nutt/speculative-decoding-multilingual` (nov. 2026) : acceptation en hindi et ourdou.
+
+**À faire :**
+- mettre à jour la section 3 du README (positionnement) ;
+- évaluer `VincentG1234/...-fr` si on ajoute une cible Llama ;
+- envisager RDK / NanoSpec comme baselines « sans entraînement ».
+
 ## Phase 0 — Tableau des ressources
 
 | Ressource | ID | Licence | Statut | Notes |
