@@ -45,6 +45,11 @@ for _ in $(seq 1 30); do
 done
 echo "Statut dataset : ${st:-inconnu}"
 
+# Datasets Kaggle supplémentaires (ex. prompts) : EXTRA_DATASETS="user/a user/b" scripts/kaggle_push.sh ...
+DS_SOURCES="[\"$DS_ID\""
+for d in ${EXTRA_DATASETS:-}; do DS_SOURCES="$DS_SOURCES, \"$d\""; done
+DS_SOURCES="$DS_SOURCES]"
+
 # 2) Notebook -> kernel privé, GPU T4 x2, Internet activé.
 mkdir -p "$WORK/kernel"
 "$ROOT/.venv/bin/python" "$ROOT/scripts/make_kaggle_notebook.py" "$WORK/kernel/kaggle_eval.ipynb" "$@"
@@ -58,7 +63,7 @@ cat > "$WORK/kernel/kernel-metadata.json" <<EOF
   "is_private": true,
   "enable_gpu": true,
   "enable_internet": true,
-  "dataset_sources": ["$DS_ID"],
+  "dataset_sources": $DS_SOURCES,
   "competition_sources": [],
   "kernel_sources": []
 }

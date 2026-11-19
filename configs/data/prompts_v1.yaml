@@ -1,0 +1,35 @@
+# Phase 3 — sélection des prompts d'entraînement (v1). Seules les sources à licence COMPATIBLE avec un usage
+# commercial sont gardées (vérifié sur HF le 2026-11-20, voir docs/journal.md). On ne garde que le 1er message
+# utilisateur : les réponses seront régénérées par le target.
+seed: 0
+max_prompt_chars: 4000
+min_prompt_chars: 10
+dedupe_against: [mt_bench_en, mt_bench_fr]   # jamais d'éval dans l'entraînement
+
+fr:
+  repo: angeluriot/french_instruct
+  split: train
+  n: 26000            # FR-20k après filtrage (+ marge), FR-1k et FR-5k = sous-ensembles emboîtés
+  max_code_share: 0.08
+  # source -> (licence d'origine, part max du total FR)
+  sources:
+    "Human ChatGPT Comparison Corpus (translated)": {license: cc-by-sa-4.0, max_share: 0.30}
+    "Evol Instruct (translated)": {license: mit, max_share: 0.30}
+    "Dolly (translated)": {license: cc-by-sa-3.0, max_share: 0.20}
+    "Logic Inference OA (translated)": {license: apache-2.0, max_share: 0.07}
+    "Grade School Math (translated)": {license: mit, max_share: 0.07}
+    "Aya Dataset": {license: apache-2.0, max_share: 0.06}
+    "Open Assistant Conversations FR": {license: apache-2.0, max_share: 0.02}
+  excluded:   # pour mémoire
+    "Stanford Alpaca (translated)": cc-by-nc-4.0
+    "Less Is More for Alignment (translated)": "other (gated, non commercial)"
+    "WikiHow FR": "contenu wikiHow, non commercial"
+    "Share GPT FR": "statut juridique flou"
+    "ENS Sup Dataset": inconnue
+    "GT Doremiti Instructions": inconnue
+
+en:
+  repo: HuggingFaceH4/ultrachat_200k
+  split: train_sft
+  license: mit
+  n: 22000            # EN-20k après filtrage (+ marge)

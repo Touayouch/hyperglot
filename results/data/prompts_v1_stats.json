@@ -1,0 +1,95 @@
+{
+  "config": {
+    "seed": 0,
+    "max_prompt_chars": 4000,
+    "min_prompt_chars": 10,
+    "dedupe_against": [
+      "mt_bench_en",
+      "mt_bench_fr"
+    ],
+    "fr": {
+      "repo": "angeluriot/french_instruct",
+      "split": "train",
+      "n": 26000,
+      "max_code_share": 0.08,
+      "sources": {
+        "Human ChatGPT Comparison Corpus (translated)": {
+          "license": "cc-by-sa-4.0",
+          "max_share": 0.3
+        },
+        "Evol Instruct (translated)": {
+          "license": "mit",
+          "max_share": 0.3
+        },
+        "Dolly (translated)": {
+          "license": "cc-by-sa-3.0",
+          "max_share": 0.2
+        },
+        "Logic Inference OA (translated)": {
+          "license": "apache-2.0",
+          "max_share": 0.07
+        },
+        "Grade School Math (translated)": {
+          "license": "mit",
+          "max_share": 0.07
+        },
+        "Aya Dataset": {
+          "license": "apache-2.0",
+          "max_share": 0.06
+        },
+        "Open Assistant Conversations FR": {
+          "license": "apache-2.0",
+          "max_share": 0.02
+        }
+      },
+      "excluded": {
+        "Stanford Alpaca (translated)": "cc-by-nc-4.0",
+        "Less Is More for Alignment (translated)": "other (gated, non commercial)",
+        "WikiHow FR": "contenu wikiHow, non commercial",
+        "Share GPT FR": "statut juridique flou",
+        "ENS Sup Dataset": "inconnue",
+        "GT Doremiti Instructions": "inconnue"
+      }
+    },
+    "en": {
+      "repo": "HuggingFaceH4/ultrachat_200k",
+      "split": "train_sft",
+      "license": "mit",
+      "n": 22000
+    }
+  },
+  "n_eval_hashes": 319,
+  "fr": {
+    "filtres": {
+      "nsfw": 4,
+      "exclu_licence": 56227,
+      "doublon_ou_eval": 1621,
+      "longueur": 9,
+      "quota_source_atteint": 191932
+    },
+    "par_source": {
+      "Human ChatGPT Comparison Corpus (translated)": 7800,
+      "Logic Inference OA (translated)": 1820,
+      "Evol Instruct (translated)": 7800,
+      "Dolly (translated)": 5200,
+      "Grade School Math (translated)": 1820,
+      "Aya Dataset": 1114,
+      "Open Assistant Conversations FR": 253
+    },
+    "code": 1796,
+    "n": 25807,
+    "chars_median": 224,
+    "fichier": "data/prompts/fr_v1.jsonl"
+  },
+  "en": {
+    "filtres": {
+      "longueur": 792
+    },
+    "par_source": {
+      "UltraChat 200k": 22000
+    },
+    "n": 22000,
+    "chars_median": 465,
+    "fichier": "data/prompts/en_v1.jsonl"
+  }
+}

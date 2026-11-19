@@ -1,0 +1,49 @@
+"""Construit les pools de prompts FR et EN (phase 3).
+
+    python scripts/build_prompts.py --config configs/data/prompts_v1.yaml --out data/prompts
+
+Écrit data/prompts/{fr,en}_v1.jsonl (hors git) et results/data/prompts_v1_stats.json (dans git).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import yaml
+
+from eagle_fr.data.select_prompts import eval_hashes, select_en, select_fr
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default="configs/data/prompts_v1.yaml")
+    ap.add_argument("--out", default="data/prompts")
+    args = ap.parse_args()
+    cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    version = Path(args.config).stem.split("_")[-1]
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    banned = eval_hashes(cfg["dedupe_against"])
+    stats = {"config": cfg, "n_eval_hashes": len(banned)}
+    for lang, fn in (("fr", select_fr), ("en", select_en)):
+        rows, st = fn(cfg, banned)
+        path = out / f"{lang}_{version}.jsonl"
+        with path.open("w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        lens = sorted(len(r["prompt"]) for r in rows)
+        st.update({"n": len(rows), "chars_median": lens[len(lens) // 2] if lens else 0, "fichier": str(path)})
+        stats[lang] = st
+        print(f"{lang}: {len(rows)} prompts -> {path} | {st['par_source']} | filtres {st['filtres']}", flush=True)
+
+    sp = Path("results/data") / f"prompts_{version}_stats.json"
+    sp.parent.mkdir(parents=True, exist_ok=True)
+    sp.write_text(json.dumps(stats, indent=2, ensure_ascii=False))
+    print(f"-> {sp}")
+
+
+if __name__ == "__main__":
+    main()
