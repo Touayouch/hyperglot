@@ -6,8 +6,14 @@ max_prompt_chars: 4000
 min_prompt_chars: 10
 dedupe_against: [mt_bench_en, mt_bench_fr]   # jamais d'éval dans l'entraînement
 
+# Empreintes des fichiers produits en local le 2026-11-20 : un nouveau build (ex. sur Kaggle) doit les retrouver.
+expected_sha256:
+  fr: a14551c472c8e2601d5c98d21af18882afea186649556aa55ebb5604c5bd9d85
+  en: 4d9b57aebb153505d8fe6ef427a794e348478c8ee8243f7c87c9d5bff4ae4a98
+
 fr:
   repo: angeluriot/french_instruct
+  revision: 41f66b31f4c22737c36aad174be008b570628942
   split: train
   n: 26000            # FR-20k après filtrage (+ marge), FR-1k et FR-5k = sous-ensembles emboîtés
   max_code_share: 0.08
@@ -30,6 +36,7 @@ fr:
 
 en:
   repo: HuggingFaceH4/ultrachat_200k
+  revision: 8049631c405ae6576f93f445c6b8166f76f5505a
   split: train_sft
   license: mit
   n: 22000            # EN-20k après filtrage (+ marge)

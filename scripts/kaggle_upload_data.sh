@@ -13,9 +13,9 @@ cat > "$WORK/dataset-metadata.json" <<EOF
 {"title": "$SLUG", "id": "$ID", "licenses": [{"name": "other"}]}
 EOF
 if "$KAGGLE" datasets status "$ID" >/dev/null 2>&1; then
-  "$KAGGLE" datasets version -p "$WORK" -m "$MSG" -q
+  "$KAGGLE" datasets version -p "$WORK" -m "$MSG"
 else
-  "$KAGGLE" datasets create -p "$WORK" -q   # privé par défaut
+  "$KAGGLE" datasets create -p "$WORK"   # privé par défaut
 fi
 for _ in $(seq 1 30); do
   st="$("$KAGGLE" datasets status "$ID" 2>/dev/null || true)"; [ "$st" = "ready" ] && break; sleep 10

@@ -56,7 +56,7 @@ def select_fr(cfg: dict, banned: set[str]) -> tuple[list[dict], dict]:
     from datasets import load_dataset
 
     fcfg = cfg["fr"]
-    ds = load_dataset(fcfg["repo"], split=fcfg["split"])
+    ds = load_dataset(fcfg["repo"], split=fcfg["split"], revision=fcfg.get("revision"))
     rng = random.Random(cfg["seed"])
     order = list(range(len(ds)))
     rng.shuffle(order)
@@ -105,7 +105,7 @@ def select_en(cfg: dict, banned: set[str]) -> tuple[list[dict], dict]:
     from datasets import load_dataset
 
     ecfg = cfg["en"]
-    ds = load_dataset(ecfg["repo"], split=ecfg["split"]).shuffle(seed=cfg["seed"])
+    ds = load_dataset(ecfg["repo"], split=ecfg["split"], revision=ecfg.get("revision")).shuffle(seed=cfg["seed"])
     stats: Counter = Counter()
     seen = set(banned)
     out: list[dict] = []

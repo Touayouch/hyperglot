@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -20,6 +21,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/data/prompts_v1.yaml")
     ap.add_argument("--out", default="data/prompts")
+    ap.add_argument("--stats", default="results/data", help="dossier du fichier de statistiques")
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     version = Path(args.config).stem.split("_")[-1]
@@ -35,11 +37,15 @@ def main() -> None:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
         lens = sorted(len(r["prompt"]) for r in rows)
-        st.update({"n": len(rows), "chars_median": lens[len(lens) // 2] if lens else 0, "fichier": str(path)})
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        expected = (cfg.get("expected_sha256") or {}).get(lang)
+        check = "pas de référence" if not expected else ("IDENTIQUE" if sha == expected else "DIFFÉRENT")
+        st.update({"n": len(rows), "chars_median": lens[len(lens) // 2] if lens else 0, "fichier": str(path),
+                   "sha256": sha, "verification": check})
         stats[lang] = st
-        print(f"{lang}: {len(rows)} prompts -> {path} | {st['par_source']} | filtres {st['filtres']}", flush=True)
+        print(f"{lang}: {len(rows)} prompts -> {path} | sha256 {sha[:12]}… : {check} | {st['par_source']}", flush=True)
 
-    sp = Path("results/data") / f"prompts_{version}_stats.json"
+    sp = Path(args.stats) / f"prompts_{version}_stats.json"
     sp.parent.mkdir(parents=True, exist_ok=True)
     sp.write_text(json.dumps(stats, indent=2, ensure_ascii=False))
     print(f"-> {sp}")
