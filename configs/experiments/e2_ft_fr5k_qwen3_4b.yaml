@@ -18,6 +18,11 @@ data:
   n_en: 0
   val_per_lang: 200
   max_len: 2048
+  filters: {wrong_lang: true, loops: true}   # QC du 2026-11-20 : 2,9 % de réponses en anglais (HC3), 0,14 % de boucles
+  max_source_share:                          # les 8 000 premières réponses ont 23 % de Logic Inference (visé : 7 %)
+    "Logic Inference OA (translated)": 0.10
+    "Human ChatGPT Comparison Corpus (translated)": 0.45
+    "Evol Instruct (translated)": 0.40
 train:
   epochs: 2
   lr: 6.0e-5

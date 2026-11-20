@@ -38,7 +38,8 @@ def make_cfg(root, out, **train_over):
             "target": {"model_id": str(root / "target"), "dtype": "float32", "device": "cpu"},
             "drafter": {"init": "scratch", "draft_vocab_size": 64, "intermediate_size": 64, "vocab_mix_fr": 0.5,
                         "device": "cpu"},
-            "data": {"regen": [str(root / "regen")], "n_fr": 16, "n_en": 16, "val_per_lang": 4, "max_len": 64},
+            "data": {"regen": [str(root / "regen")], "n_fr": 16, "n_en": 16, "val_per_lang": 4, "max_len": 64,
+                     "filters": {"wrong_lang": False, "loops": False}},  # tokens aléatoires du mini-modèle
             "train": tr}
 
 

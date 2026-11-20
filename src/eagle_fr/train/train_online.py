@@ -205,7 +205,8 @@ def train(cfg: dict) -> dict:
     # Données.
     rows = load_regen(data_cfg["regen"])
     train_set, val = make_splits(rows, {"fr": int(data_cfg.get("n_fr", 0)), "en": int(data_cfg.get("n_en", 0))},
-                                 int(data_cfg.get("val_per_lang", 200)), int(data_cfg.get("max_len", 2048)), seed)
+                                 int(data_cfg.get("val_per_lang", 200)), int(data_cfg.get("max_len", 2048)), seed,
+                                 filters=data_cfg.get("filters"), max_source_share=data_cfg.get("max_source_share"))
     del rows
     # Tokens de fin toujours dans le vocab (le drafter doit pouvoir proposer la fin de réponse ;
     # cf. journal : <|im_end|> absent du vocab d'AngelSlim 1.7B).

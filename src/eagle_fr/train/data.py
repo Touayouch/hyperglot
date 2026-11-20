@@ -53,19 +53,60 @@ def to_example(row: dict, max_len: int) -> Example | None:
     return Example(id=row["id"], lang=row["lang"], ids=ids, loss_start=len(p))
 
 
-def make_splits(rows: list[dict], n: dict[str, int], val_per_lang: int, max_len: int, seed: int
+def keep_row(row: dict, filters: dict) -> bool:
+    """Filtres qualité (journal 2026-11-20) : réponse dans la bonne langue, pas de boucle de génération."""
+    from eagle_fr.data.quality import guess_lang, has_loop
+
+    if filters.get("wrong_lang", True) and guess_lang(row.get("response", "")) not in (row["lang"], "?"):
+        return False
+    if filters.get("loops", True) and has_loop(row["response_token_ids"]):
+        return False
+    return True
+
+
+def make_splits(rows: list[dict], n: dict[str, int], val_per_lang: int, max_len: int, seed: int,
+                filters: dict | None = None, max_source_share: float | dict | None = None,
                 ) -> tuple[list[Example], dict[str, list[Example]]]:
-    """Renvoie (train, val par langue). `n` = nb d'exemples d'entraînement par langue, ex. {"fr": 5000, "en": 0}."""
+    """Renvoie (train, val par langue). `n` = nb d'exemples d'entraînement par langue, ex. {"fr": 5000, "en": 0}.
+
+    `max_source_share` plafonne la part de chaque source (champ `source`) dans val + train : les premiers prompts
+    régénérés surreprésentent certaines sources (ex. Logic Inference : 23 % au lieu de 7 % visés).
+    """
+    filters = filters or {}
     train: list[Example] = []
     val: dict[str, list[Example]] = {}
     for lang in sorted({r["lang"] for r in rows}):
-        exs = [e for e in (to_example(r, max_len) for r in rows if r["lang"] == lang) if e is not None]
-        exs.sort(key=lambda e: e.id)  # ordre indépendant de l'ordre des shards
-        random.Random(f"{seed}-{lang}").shuffle(exs)
-        val[lang] = exs[:val_per_lang]
+        lang_rows = [r for r in rows if r["lang"] == lang and keep_row(r, filters)]
+        lang_rows.sort(key=lambda r: r["id"])  # ordre indépendant de l'ordre des shards
+        random.Random(f"{seed}-{lang}").shuffle(lang_rows)
         want = n.get(lang, 0)
+        total = want + val_per_lang
+
+        def cap_for(src: str) -> int | None:
+            """Plafond pour une source : float = même part pour toutes, dict = part par source (clé "default")."""
+            if not max_source_share:
+                return None
+            share = max_source_share.get(src, max_source_share.get("default")) if isinstance(max_source_share, dict) \
+                else max_source_share
+            return None if share is None else max(1, int(share * total))
+
+        taken: dict[str, int] = {}
+        exs: list[Example] = []
+        for r in lang_rows:
+            src = r.get("source", "?")
+            cap = cap_for(src)
+            if cap is not None and taken.get(src, 0) >= cap:
+                continue
+            e = to_example(r, max_len)
+            if e is None:
+                continue
+            taken[src] = taken.get(src, 0) + 1
+            exs.append(e)
+            if len(exs) >= total:
+                break
+        val[lang] = exs[:val_per_lang]
         pool = exs[val_per_lang:]
         if want > len(pool):
-            raise ValueError(f"{lang} : {want} exemples demandés, {len(pool)} disponibles")
+            raise ValueError(f"{lang} : {want} exemples demandés, {len(pool)} disponibles après filtres et plafonds")
         train += pool[:want]
     return train, val

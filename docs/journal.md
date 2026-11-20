@@ -364,6 +364,21 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
   3. **Reprise** entre runs : `--resume-from` (régénération) et `train.resume_from` (entraînement), à partir de la sortie d'un notebook précédent montée en entrée.
   4. Viser des runs de **4 à 6 h** plutôt qu'un seul run proche de la limite.
 
+## Régénération FR, partie 1 (2026-11-20, notebook `eagle-fr-regen-fr1` v2, 3 h 20 de génération)
+
+- Suivi en direct par canal ntfy : **opérationnel** (logs Kaggle indisponibles avant la fin d'un run lancé par l'API).
+- **8 000 réponses FR** (shards 0 à 7, 5,7 M tokens). Débit **240 à 254 tok/s par GPU** (environ 49 min par shard de 1 000). Arrêt propre par le budget de temps (3,3 h). La v1 (sans suivi) a été remplacée après environ 18 min.
+- **Cause probable de la lenteur** : sur T4, vLLM utilise `TRITON_ATTN` (pas de FlashAttention sur sm75). Pistes : décodage spéculatif avec AngelSlim pendant la régénération, réglages mémoire, `max_tokens` 1 024.
+- **QC** (`results/data/qc_regen_fr1.json`) :
+  - 784 tronquées (9,8 %, gardées) ;
+  - **230 réponses en anglais (2,9 %)**, dont 211 sur HC3 : sur les prompts « explique comme si j'avais 5 ans », Qwen3 non-thinking **raisonne à voix haute en anglais** (« Okay, let's see. The user is asking… ») ;
+  - **11 boucles** (0,14 %).
+- **Biais de sources** : ces 8 000 premières réponses ont **23 % de Logic Inference** (7 % visés), car cette source a rempli son quota tôt dans l'ordre de sélection. **Leçon** : entrelacer les sources dans l'ordre des prompts pour qu'un préfixe soit équilibré.
+- **Corrections** (`train/data.py`, `data/quality.py`) :
+  - filtres « mauvaise langue » et « boucle » activés par défaut ;
+  - plafonds par source (`max_source_share`). FR-5k : Logic 9 %, HC3 44 %, Evol 33 %, Dolly 8 %, GSM 5 %.
+  - FR-1k ⊂ FR-5k vérifié ; longueur moyenne d'environ 800 tokens.
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---
