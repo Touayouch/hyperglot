@@ -265,6 +265,13 @@ def train(cfg: dict) -> dict:
     print(f"Entraînement : {len(train_set)} exemples, {epochs} époques, {total_steps} pas, accum {accum}, "
           f"TTT {steps}, drafter sur {d_dev}, AMP fp16 {use_amp}", flush=True)
 
+    # Point de départ : validation AVANT tout entraînement (sauf en reprise), pour mesurer le gain exact.
+    if opt_step == 0 and eval_every and trc.get("eval_at_start", True):
+        ev0 = evaluate(head, emb, feats, val, steps, decay, in_vocab, amp)
+        metrics_f.write(json.dumps({"step": 0, "val": ev0}) + "\n")
+        metrics_f.flush()
+        print(f"=> val pas 0 (avant entraînement) : {ev0}", flush=True)
+
     stop = False
     while epoch < epochs and not stop:
         perm = np.random.default_rng(seed + epoch).permutation(len(train_set))
