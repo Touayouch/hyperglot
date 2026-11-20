@@ -319,6 +319,23 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
 
 **Conclusion : Ministral 3 8B est faisable à 0 € sur Kaggle**, pour l'évaluation et la régénération, et probablement pour l'entraînement moyennant une optimisation de la mémoire.
 
+---
+
+## Phase 3 — Données régénérées (2026-11-20)
+
+- **Phases 0, 1 et 2 validées** (MT-Bench suffit pour Q1). Traduction et résumé reportés à E5.
+- **Sélection des prompts** (`configs/data/prompts_v1.yaml`, `scripts/build_prompts.py`, stats dans `results/data/prompts_v1_stats.json`) :
+  - **FR** : 25 807 prompts de `french_instruct`, **uniquement des sources à licence compatible commercial**. Licences vérifiées sur HF : HC3 CC BY-SA 4.0, Evol Instruct MIT, Dolly CC BY-SA 3.0, Logic Inference OA Apache 2.0, GSM8K MIT, Aya Apache 2.0, OASST Apache 2.0. **Exclus** : Alpaca (CC BY-NC), LIMA (other, gated), WikiHow (non commercial), ShareGPT (flou), ENS Sup et Doremiti (inconnu). Quotas par source (Logic et GSM8K limités à 7 %), code ≤ 8 %.
+  - **EN** : 22 000 prompts d'`ultrachat_200k` (MIT).
+  - Premier message utilisateur seulement. Dédoublonnage (texte normalisé) et **exclusion des prompts MT-Bench** (1 621 retirés). 4 prompts « NSFW » exclus.
+  - **Build reproductible** : versions des datasets HF figées, et empreintes SHA-256 vérifiées. Le build sur Kaggle donne des fichiers IDENTIQUES au build local.
+- **Incident réseau** : l'envoi de fichiers de données vers Kaggle reste bloqué depuis la connexion locale (29 Mo, puis 9 Mo en gzip : plus de 15 min sans résultat), alors que le téléchargement est normal (environ 1,5 Mo/s) et que l'envoi du code (1,4 Mo) fonctionne. **Contournement** : les prompts sont construits directement sur Kaggle (voir ci-dessus).
+- **Test de régénération** (run v9, 200 prompts, Qwen3-4B, vLLM 0.34, greedy, non-thinking, 1 536 tokens max) — `results/data/qc_regen_test_v9.json` :
+  - qualité bonne (relecture de 12 exemples) ; langue correcte à 100 % en EN et 96 % en FR (les 3 « EN » sont à vérifier : probablement des réponses très chargées en code) ; aucune réponse vide ni en boucle ;
+  - **tronquées à 1 536 tokens : 17 % en EN, 8 % en FR**. Longueur moyenne 839 tokens (EN) et 684 (FR).
+  - Débit trop faible avec des shards de 100 (environ 220 tok/s par GPU, le GPU attend les réponses les plus longues). → shards de 2 000.
+- **Décision** : on **garde les réponses tronquées**, avec un marqueur (`finish_reason`). Ce sont de vraies sorties du target, donc un signal valide pour le drafter, et l'entraînement coupe de toute façon à 2 048 tokens. Le critère « réponses non tronquées » du README s'applique au contrôle qualité, pas à l'utilité pour l'entraînement.
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---

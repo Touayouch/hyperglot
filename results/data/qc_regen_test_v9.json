@@ -1,0 +1,62 @@
+{
+  "dir": "results/kaggle/regen_test_v9/regen/test",
+  "n": 200,
+  "par_langue": {
+    "en": {
+      "n": 100,
+      "tronquees": 17,
+      "vides": 0,
+      "boucles": 0,
+      "tokens_reponse_moy": 838.6,
+      "tokens_reponse_med": 797.5,
+      "tokens_reponse_p90": 1536,
+      "tokens_prompt_moy": 143.5,
+      "langue_detectee": {
+        "en": 100
+      },
+      "mauvaise_langue": 0,
+      "par_source": {
+        "UltraChat 200k": 100
+      },
+      "part_utilisable": 0.83
+    },
+    "fr": {
+      "n": 100,
+      "tronquees": 8,
+      "vides": 0,
+      "boucles": 0,
+      "tokens_reponse_moy": 684.2,
+      "tokens_reponse_med": 600.5,
+      "tokens_reponse_p90": 1339,
+      "tokens_prompt_moy": 104.4,
+      "langue_detectee": {
+        "fr": 96,
+        "en": 3,
+        "?": 1
+      },
+      "mauvaise_langue": 3,
+      "par_source": {
+        "Human ChatGPT Comparison Corpus (translated)": 37,
+        "Logic Inference OA (translated)": 22,
+        "Evol Instruct (translated)": 29,
+        "Dolly (translated)": 8,
+        "Grade School Math (translated)": 4
+      },
+      "part_utilisable": 0.92
+    }
+  },
+  "echantillon_ids": [
+    "en-7e09c9a6689da78e",
+    "en-81e89c14fbc1d48b",
+    "en-28658b364c9f6ff5",
+    "en-b8abb820079a994b",
+    "en-50daab12ab98de0d",
+    "en-31d7baa0d4d726ba",
+    "fr-245609",
+    "fr-250759",
+    "fr-1492",
+    "fr-61951",
+    "fr-148588",
+    "fr-221272"
+  ]
+}
