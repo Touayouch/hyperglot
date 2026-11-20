@@ -1,0 +1,33 @@
+# E2 — Fine-tuning du drafter anglais public (B1 AngelSlim) sur des données FR régénérées. Question Q2.
+# Variantes : n_fr = 1000 / 5000 / 20000 (sous-ensembles emboîtés), via `--set data.n_fr=... out_dir=...`.
+# Comparable à Quickscale (5k, 2 époques, lr 6e-5, TTT 3).
+name: e2_ft_fr5k_qwen3_4b
+seed: 0
+out_dir: /kaggle/working/train/e2_ft_fr5k_qwen3_4b
+target:
+  model_id: Qwen/Qwen3-4B
+  dtype: float16
+  device: cuda:0          # target sur le GPU 0, drafter sur le GPU 1
+  aux_layer_ids: null     # défaut [2, L//2, L-3], validé contre vLLM
+drafter:
+  init: AngelSlim/Qwen3-4B_eagle3   # fine-tuning : on garde son vocab (32k, anglais)
+  device: cuda:1
+data:
+  regen: [qwen3_4b_v1]    # dossier de shards (sortie du notebook eagle-fr-eval v10, cherché dans /kaggle/input)
+  n_fr: 5000
+  n_en: 0
+  val_per_lang: 200
+  max_len: 2048
+train:
+  epochs: 2
+  lr: 6.0e-5
+  warmup_steps: 30
+  grad_accum: 16
+  ttt_steps: 3
+  step_decay: 0.9
+  grad_clip: 0.5
+  fp16: true
+  ckpt_minutes: 30
+  log_every: 10
+  eval_every: 100
+  export_dtype: bfloat16

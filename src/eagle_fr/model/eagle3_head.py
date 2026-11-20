@@ -129,7 +129,8 @@ class Eagle3Attention(nn.Module):
         self.v_proj = nn.Linear(2 * h, cfg.num_key_value_heads * hd, bias=False)
         self.o_proj = nn.Linear(cfg.num_attention_heads * hd, h, bias=False)
 
-    def forward(self, x: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
+    def qkv(self, x: torch.Tensor, positions: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """q [B, h, T, d], k et v [B, h, T, d] (têtes KV déjà répétées), RoPE appliqué aux positions données."""
         b, t, _ = x.shape
         cfg = self.cfg
         q = self.q_proj(x).view(b, t, cfg.num_attention_heads, cfg.head_dim).transpose(1, 2)
@@ -139,9 +140,32 @@ class Eagle3Attention(nn.Module):
         q = q * cos + _rotate_half(q) * sin
         k = k * cos + _rotate_half(k) * sin
         rep = cfg.num_attention_heads // cfg.num_key_value_heads
-        k = k.repeat_interleave(rep, dim=1)
-        v = v.repeat_interleave(rep, dim=1)
-        out = F.scaled_dot_product_attention(q, k, v, is_causal=True, scale=1.0 / math.sqrt(cfg.head_dim))
+        return q, k.repeat_interleave(rep, dim=1), v.repeat_interleave(rep, dim=1)
+
+    def forward(self, x: torch.Tensor, positions: torch.Tensor) -> torch.Tensor:
+        b, t, _ = x.shape
+        q, k, v = self.qkv(x, positions)
+        out = F.scaled_dot_product_attention(q, k, v, is_causal=True, scale=1.0 / math.sqrt(self.cfg.head_dim))
+        return self.o_proj(out.transpose(1, 2).reshape(b, t, -1))
+
+    def forward_ttt(self, q: torch.Tensor, k0: torch.Tensor, v0: torch.Tensor,
+                    chain_k: list[torch.Tensor], chain_v: list[torch.Tensor]) -> torch.Tensor:
+        """Attention du pas TTT s ≥ 1, pour toutes les chaînes i à la fois.
+
+        La chaîne i (contexte = paires 0..i) voit : les clés du pas 0 aux positions j ≤ i (causal), puis ses
+        propres clés des pas 1..s (une seule par pas : la « diagonale »). C'est exactement ce que voit
+        l'inférence quand elle ajoute des positions au bout du contexte (voir Eagle3Drafter).
+        """
+        b, h, t, d = q.shape
+        scale = 1.0 / math.sqrt(d)
+        scores = (q @ k0.transpose(-1, -2)) * scale  # [B, h, T, T]
+        causal = torch.ones(t, t, dtype=torch.bool, device=q.device).tril()
+        scores = scores.masked_fill(~causal, float("-inf"))
+        diag = [((q * kr).sum(-1, keepdim=True) * scale) for kr in chain_k]  # [B, h, T, 1] chacun
+        probs = torch.softmax(torch.cat([scores, *diag], dim=-1).float(), dim=-1).to(q.dtype)
+        out = probs[..., :t] @ v0
+        for r, vr in enumerate(chain_v):
+            out = out + probs[..., t + r : t + r + 1] * vr
         return self.o_proj(out.transpose(1, 2).reshape(b, t, -1))
 
 
@@ -213,3 +237,47 @@ class Eagle3Head(nn.Module):
         out = self.midlayer(input_emb, hidden, positions)
         h = out[:, -1:] if last_only else out
         return self.lm_head(self.norm(h)), out
+
+    def ttt_forward(self, tok_emb: torch.Tensor, aux: torch.Tensor, steps: int) -> list[torch.Tensor]:
+        """Training-Time Test : `steps` pas de draft déroulés pour toutes les positions à la fois.
+
+        tok_emb : [B, T, H] embeddings des tokens x_0..x_{T-1} ; aux : [B, T, 3H] features du target.
+        Renvoie une liste de `steps` logits [B, T, V_draft]. Au pas s, la chaîne i (contexte = paires 0..i)
+        reçoit le token x_{i+1+s} (forçage par la vraie suite) et prédit x_{i+2+s}.
+        Les positions dont le token d'entrée dépasse la séquence reçoivent un embedding nul (à masquer
+        dans la perte).
+        """
+        b, t, _ = tok_emb.shape
+        layer = self.midlayer
+        attn = layer.self_attn
+        pos = torch.arange(t, device=tok_emb.device)
+
+        def shifted(n: int) -> torch.Tensor:  # e[:, i] = tok_emb[:, i + n]
+            out = torch.zeros_like(tok_emb)
+            if n < t:
+                out[:, : t - n] = tok_emb[:, n:]
+            return out
+
+        def finish(hidden_in: torch.Tensor, attn_out: torch.Tensor) -> torch.Tensor:
+            h = hidden_in + attn_out
+            return h + layer.mlp(layer.post_attention_layernorm(h))
+
+        hidden = self.fc(aux)
+        logits: list[torch.Tensor] = []
+        k0 = v0 = None
+        chain_k: list[torch.Tensor] = []
+        chain_v: list[torch.Tensor] = []
+        for s in range(steps):
+            x = torch.cat((layer.input_layernorm(shifted(1 + s)), layer.hidden_norm(hidden)), dim=-1)
+            q, k, v = attn.qkv(x, pos + s)
+            if s == 0:
+                k0, v0 = k, v
+                a = F.scaled_dot_product_attention(q, k, v, is_causal=True, scale=1.0 / math.sqrt(attn.cfg.head_dim))
+                a = attn.o_proj(a.transpose(1, 2).reshape(b, t, -1))
+            else:
+                chain_k.append(k)
+                chain_v.append(v)
+                a = attn.forward_ttt(q, k0, v0, chain_k, chain_v)
+            hidden = finish(hidden, a)
+            logits.append(self.lm_head(self.norm(hidden)))
+        return logits

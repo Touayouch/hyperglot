@@ -336,6 +336,22 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
   - Débit trop faible avec des shards de 100 (environ 220 tok/s par GPU, le GPU attend les réponses les plus longues). → shards de 2 000.
 - **Décision** : on **garde les réponses tronquées**, avec un marqueur (`finish_reason`). Ce sont de vraies sorties du target, donc un signal valide pour le drafter, et l'entraînement coupe de toute façon à 2 048 tokens. Le critère « réponses non tronquées » du README s'applique au contrôle qualité, pas à l'utilité pour l'entraînement.
 
+---
+
+## Phase 4 — Code d'entraînement (2026-11-20, écrit pendant la régénération)
+
+- **TTT** (`Eagle3Head.ttt_forward`) : `steps` pas de draft déroulés pour toutes les positions d'un coup. Au pas s, la chaîne i reçoit le vrai token x_{i+1+s} et prédit x_{i+2+s}. Elle voit les clés du pas 0 en causal et ses propres clés des pas 1..s (diagonale). **Test : identique à l'inférence pas à pas à 1e-9 près** (float64, toutes les chaînes et tous les pas). L'inférence étant validée contre vLLM, l'entraînement optimise exactement ce qui est mesuré.
+- **`train/train_online.py`** :
+  - mode online ; target gelé sur cuda:0, drafter sur cuda:1 ;
+  - perte = entropie croisée avec la distribution du target renormalisée sur le draft vocab, pondérée par `step_decay^s`. Les tokens hors vocab sont exclus de la perte mais comptés comme échecs dans l'accuracy ;
+  - AMP fp16 + GradScaler (T4) ; AdamW, warmup + cosinus ;
+  - init `scratch` : vocab V-MIX construit sur les réponses d'entraînement, tokens de fin **toujours inclus**, lm_head initialisée avec les lignes du target ;
+  - checkpoint atomique toutes les 30 min et **reprise automatique** ; export au format public.
+- **`train/data.py`** : sous-ensembles emboîtés et reproductibles (FR-1k ⊂ FR-5k ⊂ FR-20k), validation séparée (200 exemples par langue).
+- **Tests CPU** (`tests/test_train.py`) : la perte baisse ; l'export se recharge ; le drafter entraîné ne change pas la sortie (identique au greedy) et donne τ > 1 ; la reprise après coupure (arrêt au pas 5) va bien jusqu'au bout. **40 tests au total, tous OK.**
+- **Logistique Kaggle** : chaque nouvelle version d'un notebook **remplace sa sortie**. `eagle-fr-eval` v10 contient la régénération : **ne plus le relancer**. Les entraînements passent par un notebook séparé (`KERNEL=eagle-fr-train`), qui lit la sortie d'`eagle-fr-eval` en entrée (`EXTRA_KERNELS`).
+- Config E2 : `configs/experiments/e2_ft_fr5k_qwen3_4b.yaml` (fine-tuning d'AngelSlim 4B, variantes 1k / 5k / 20k via `--set`).
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---

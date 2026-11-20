@@ -16,7 +16,10 @@ KAGGLE="$ROOT/.venv/bin/kaggle"
 USER_NAME="${KAGGLE_USER:-$("$KAGGLE" config view 2>/dev/null | awk -F': ' '/username/ {print $2}')}"
 USER_NAME="${USER_NAME:-hassantouayouch}"
 DS_ID="$USER_NAME/eagle-fr-code"
-KERNEL_ID="$USER_NAME/eagle-fr-eval"
+# KERNEL=eagle-fr-train scripts/kaggle_push.sh ...  : notebook séparé (chaque version REMPLACE la sortie
+# de la précédente : ne pas écraser un notebook dont la sortie sert de données, ex. eagle-fr-eval v10 = régénération).
+KERNEL_SLUG="${KERNEL:-eagle-fr-eval}"
+KERNEL_ID="$USER_NAME/$KERNEL_SLUG"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -49,6 +52,10 @@ echo "Statut dataset : ${st:-inconnu}"
 DS_SOURCES="[\"$DS_ID\""
 for d in ${EXTRA_DATASETS:-}; do DS_SOURCES="$DS_SOURCES, \"$d\""; done
 DS_SOURCES="$DS_SOURCES]"
+# Sorties d'autres notebooks en entrée (ex. données régénérées) : EXTRA_KERNELS="user/eagle-fr-eval"
+KS_LIST=""
+for k in ${EXTRA_KERNELS:-}; do KS_LIST="${KS_LIST:+$KS_LIST, }\"$k\""; done
+KS_SOURCES="[$KS_LIST]"
 
 # 2) Notebook -> kernel privé, GPU T4 x2, Internet activé.
 mkdir -p "$WORK/kernel"
@@ -56,7 +63,7 @@ mkdir -p "$WORK/kernel"
 cat > "$WORK/kernel/kernel-metadata.json" <<EOF
 {
   "id": "$KERNEL_ID",
-  "title": "eagle-fr-eval",
+  "title": "$KERNEL_SLUG",
   "code_file": "kaggle_eval.ipynb",
   "language": "python",
   "kernel_type": "notebook",
@@ -65,7 +72,7 @@ cat > "$WORK/kernel/kernel-metadata.json" <<EOF
   "enable_internet": true,
   "dataset_sources": $DS_SOURCES,
   "competition_sources": [],
-  "kernel_sources": []
+  "kernel_sources": $KS_SOURCES
 }
 EOF
 "$KAGGLE" kernels push -p "$WORK/kernel" --accelerator NvidiaTeslaT4
