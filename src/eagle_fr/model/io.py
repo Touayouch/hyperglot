@@ -37,6 +37,15 @@ def _resolve(path_or_repo: str | Path, revision: str | None = None) -> Path:
     p = Path(path_or_repo)
     if p.exists():
         return p
+    # Drafter produit par un autre notebook Kaggle (sortie montée en entrée) : on cherche un dossier dont le
+    # chemin se termine par le chemin donné, ex. "e2_ft_fr5k_qwen3_4b/drafter".
+    kin = Path("/kaggle/input")
+    if kin.exists():
+        tail = tuple(p.parts)
+        hits = sorted(d for d in kin.rglob(p.name) if d.is_dir() and d.parts[-len(tail):] == tail
+                      and (d / "config.json").exists())
+        if hits:
+            return hits[0]
     from huggingface_hub import snapshot_download
 
     return Path(snapshot_download(str(path_or_repo), revision=revision, allow_patterns=["*.json", "*.safetensors", "*.bin"]))
