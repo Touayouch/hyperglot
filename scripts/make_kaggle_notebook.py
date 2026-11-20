@@ -50,16 +50,24 @@ def job_cmd(job: str) -> str:
     return job[1:] if job.startswith("!") else f"python -u -m eagle_fr.eval.run_eval --config {job}{LIMIT}"
 
 
+def logged(cmd: str, log: str, tag: str) -> str:
+    """Log complet dans un fichier + lignes de progression (« => ») dans la sortie du notebook, préfixées,
+    pour suivre un run EN COURS (page Kaggle « Logs » ou `kaggle kernels logs`)."""
+    return (f"{cmd} 2>&1 | tee /kaggle/working/{log} "
+            f"| grep --line-buffered -E '=>|Error|Traceback|IDENTIQUE|DIFFÉRENT|pas [0-9]+/' "
+            f"| sed -u 's/^/[{tag}] /'")
+
+
 def gpu_block(gpu: int, jobs: list[str]) -> str:
     if not jobs:
         return ""
-    cmds = [f"{job_cmd(job)} > /kaggle/working/log_gpu{gpu}_{i}.txt 2>&1" for i, job in enumerate(jobs)]
+    cmds = [logged(job_cmd(job), f"log_gpu{gpu}_{i}.txt", f"gpu{gpu}") for i, job in enumerate(jobs)]
     return f"(export CUDA_VISIBLE_DEVICES={gpu}; " + "; ".join(cmds) + ") &\n"
 
 
 def both_block(jobs: list[str]) -> str:
     """Jobs qui utilisent les 2 GPU : en série, AVANT les jobs par GPU."""
-    return "".join(f"CUDA_VISIBLE_DEVICES=0,1 {job_cmd(job)} > /kaggle/working/log_gpu01_{i}.txt 2>&1\n"
+    return "".join(f"export CUDA_VISIBLE_DEVICES=0,1; {logged(job_cmd(job), f'log_gpu01_{i}.txt', 'gpu01')}\n"
                    for i, job in enumerate(jobs))
 
 
