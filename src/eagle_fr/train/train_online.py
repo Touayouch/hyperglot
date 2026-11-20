@@ -307,6 +307,12 @@ def train(cfg: dict) -> dict:
             if max_steps and opt_step >= int(max_steps):
                 stop = True
                 break
+            # Kaggle jette TOUTE la sortie d'un run coupé à 12 h : on s'arrête proprement avant (checkpoint +
+            # résumé), et un run suivant reprend (train.resume_from = sortie du run précédent).
+            if (time.time() - t_start) / 3600 > float(trc.get("time_budget_h", 10.5)):
+                print(f"=> budget de temps atteint au pas {opt_step} : arrêt propre, reprise possible", flush=True)
+                stop = True
+                break
         if not stop:
             epoch, pos = epoch + 1, 0
     checkpoint()

@@ -19,6 +19,8 @@ import os
 import time
 from pathlib import Path
 
+T_PROCESS_START = time.time()  # le budget compte aussi le chargement du modèle
+
 
 def find_input(name: str) -> Path:
     p = Path(name)
@@ -43,6 +45,9 @@ def main() -> None:
     ap.add_argument("--limit", type=int, help="nb max de prompts PAR fichier d'entrée (petit run de test)")
     ap.add_argument("--tp", type=int, default=1)
     ap.add_argument("--enable-thinking", action="store_true")
+    ap.add_argument("--time-budget-h", type=float, default=9.5,
+                    help="ne plus démarrer de shard au-delà de ce temps (Kaggle JETTE toute la sortie d'un run coupé "
+                         "à 12 h : il faut finir proprement avant ; journal du 2026-11-20)")
     ap.add_argument("--resume-from", nargs="*", default=[],
                     help="dossiers de shards d'un run précédent (cherchés aussi dans /kaggle/input) : déjà faits")
     args = ap.parse_args()
@@ -92,7 +97,14 @@ def main() -> None:
               tensor_parallel_size=args.tp, seed=0, enable_prefix_caching=True)
     sp = SamplingParams(temperature=0.0, max_tokens=args.max_tokens)
     t_start, n_tok_total = time.time(), 0
+    t_shard_max = 0.0
     for j, shard in todo:
+        elapsed_h = (time.time() - T_PROCESS_START) / 3600
+        # Arrêt propre si le prochain shard risque de dépasser le budget (estimé avec le shard le plus long vu).
+        if elapsed_h + t_shard_max / 3600 > args.time_budget_h:
+            print(f"=> budget de temps atteint ({elapsed_h:.2f} h) : arrêt propre, shards restants pour un autre run",
+                  flush=True)
+            break
         t0 = time.time()
         msgs = [[{"role": "user", "content": r["prompt"]}] for r in shard]
         outs = llm.chat(msgs, sp, chat_template_kwargs={"enable_thinking": args.enable_thinking}, use_tqdm=False)
@@ -113,6 +125,7 @@ def main() -> None:
         tmp.rename(out / f"shard_{j:05d}.jsonl")  # écriture atomique : un shard présent est complet
         n_tok_total += n_tok
         dt = time.time() - t0
+        t_shard_max = max(t_shard_max, dt)
         print(f"=> shard {j} ({len(shard)} prompts) : {n_tok} tokens en {dt:.0f} s = {n_tok / dt:.0f} tok/s | "
               f"total {n_tok_total} tokens en {(time.time() - t_start) / 60:.1f} min", flush=True)
 

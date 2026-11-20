@@ -352,6 +352,18 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
 - **Logistique Kaggle** : chaque nouvelle version d'un notebook **remplace sa sortie**. `eagle-fr-eval` v10 contient la régénération : **ne plus le relancer**. Les entraînements passent par un notebook séparé (`KERNEL=eagle-fr-train`), qui lit la sortie d'`eagle-fr-eval` en entrée (`EXTRA_KERNELS`).
 - Config E2 : `configs/experiments/e2_ft_fr5k_qwen3_4b.yaml` (fine-tuning d'AngelSlim 4B, variantes 1k / 5k / 20k via `--set`).
 
+---
+
+## INCIDENT — régénération complète perdue (2026-11-20)
+
+- Le run v10 (47 807 prompts, Qwen3-4B, shards de 2 000, 2 GPU) a tourné **12 h** (de 01:33 à 13:34) puis a été **coupé par Kaggle** (`CANCEL_ACKNOWLEDGED`). **Kaggle n'a gardé AUCUN fichier de sortie** : les fichiers visibles sont ceux du test v9. Environ **12 h de quota GPU perdues**. Il reste environ 9 h cette semaine (environ 21 h utilisées sur 30).
+- Débit réel inconnu (logs perdus), mais inférieur à 36 M tokens / 12 h, soit moins d'environ 830 tok/s pour les 2 GPU.
+- **Leçons et corrections :**
+  1. **Budget de temps interne** : `vllm_regenerate.py --time-budget-h` (9,5 h par défaut) ne démarre plus de shard s'il risque de dépasser, et le run se termine proprement (sortie sauvegardée). Même chose pour l'entraînement (`train.time_budget_h`, 10,5 h par défaut).
+  2. **Progression visible en direct** (tee vers la sortie du notebook), au lieu de logs inaccessibles avant la fin.
+  3. **Reprise** entre runs : `--resume-from` (régénération) et `train.resume_from` (entraînement), à partir de la sortie d'un notebook précédent montée en entrée.
+  4. Viser des runs de **4 à 6 h** plutôt qu'un seul run proche de la limite.
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---
