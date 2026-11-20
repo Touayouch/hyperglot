@@ -43,6 +43,8 @@ def main() -> None:
     ap.add_argument("--limit", type=int, help="nb max de prompts PAR fichier d'entrée (petit run de test)")
     ap.add_argument("--tp", type=int, default=1)
     ap.add_argument("--enable-thinking", action="store_true")
+    ap.add_argument("--resume-from", nargs="*", default=[],
+                    help="dossiers de shards d'un run précédent (cherchés aussi dans /kaggle/input) : déjà faits")
     args = ap.parse_args()
 
     import torch
@@ -51,6 +53,18 @@ def main() -> None:
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    # Reprise depuis la sortie d'un run précédent (ex. coupé à 12 h) : on recopie ses shards complets.
+    for name in args.resume_from:
+        src = Path(name)
+        if not src.exists() and Path("/kaggle/input").exists():
+            hits = sorted(d for d in Path("/kaggle/input").rglob(Path(name).name) if d.is_dir())
+            src = hits[0] if hits else src
+        n_copied = 0
+        for f in sorted(src.glob("shard_*.jsonl")) if src.exists() else []:
+            if not (out / f.name).exists():
+                (out / f.name).write_bytes(f.read_bytes())
+                n_copied += 1
+        print(f"reprise depuis {src} : {n_copied} shards recopiés", flush=True)
     rows: list[dict] = []
     for name in args.inputs:
         path = find_input(name)
