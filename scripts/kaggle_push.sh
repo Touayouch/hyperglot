@@ -24,6 +24,8 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 cd "$ROOT"
+# Quota GPU restant (un run qui épuise le quota est coupé et Kaggle jette sa sortie).
+"$KAGGLE" quota 2>/dev/null | grep -E 'resource|GPU' || true
 if [ -n "$(git status --porcelain)" ]; then
   echo "Attention : modifications non commitées (seul le dernier commit est envoyé)." >&2
 fi
