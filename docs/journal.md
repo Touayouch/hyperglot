@@ -379,6 +379,26 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
   - plafonds par source (`max_source_share`). FR-5k : Logic 9 %, HC3 44 %, Evol 33 %, Dolly 8 %, GSM 5 %.
   - FR-1k ⊂ FR-5k vérifié ; longueur moyenne d'environ 800 tokens.
 
+## E2 — fine-tuning FR-5k d'AngelSlim 4B (2026-11-20, notebook `eagle-fr-train` v1, 179 min)
+
+Config `e2_ft_fr5k_qwen3_4b.yaml` : 5 000 exemples FR (filtrés et plafonnés), 2 époques, 626 pas, lr 6e-5, TTT 3, decay 0,9, target cuda:0 et drafter cuda:1, AMP fp16. Vitesse environ 1,05 ex/s, mémoire OK. Résultats dans `results/e2_ft_fr5k_qwen3_4b/` (poids du drafter hors git, 417 Mo, dans `results/kaggle/e2_fr5k_v1/`).
+
+**Accuracy de validation** (200 exemples FR jamais vus, 140k positions, TTT forcé par la vraie suite) :
+
+| Pas | pos 1 | pos 2 | pos 3 |
+|---|---|---|---|
+| 10 (entraînement, environ le départ) | 0,425 | 0,335 | 0,268 |
+| 100 | 0,592 | 0,550 | 0,523 |
+| 200 | 0,617 | 0,578 | 0,553 |
+| 300 | 0,628 | 0,591 | 0,567 |
+| 400 | 0,635 | 0,599 | 0,576 |
+| 500 | 0,639 | 0,603 | 0,580 |
+| **600 / fin** | **0,640** | **0,605** | **0,583** |
+
+- Plateau vers le pas 500. **Pas de sur-apprentissage** : la validation monte encore pendant la 2e époque.
+- Projection (produit des accuracies, k = 3) : τ_FR ≈ **2,25**, contre 1,53 pour B1 AngelSlim en E0 (≈ +47 %). **Ce n'est qu'une projection** : l'accuracy en TTT forcé n'est pas l'acceptation réelle. À confirmer par l'évaluation MT-Bench (`configs/experiments/e2_eval_qwen3_4b.yaml`, même protocole qu'E0), qui mesurera aussi la **régression EN** (aucune donnée EN dans cet entraînement).
+- Il manquait la validation au pas 0 (ajoutée depuis, `eval_at_start`).
+
 - 2026-11-19 — Incidents : une coupure réseau a été prise pour une erreur Kaggle par `kaggle_wait.sh`. **Correction :** le script ne réagit plus qu'au vrai statut `KernelWorkerStatus.*`. Un téléchargement HF a échoué (CDN xet) : contourné avec `HF_HUB_DISABLE_XET=1`.
 
 ---
