@@ -59,6 +59,9 @@ KS_SOURCES="[$KS_LIST]"
 
 # 2) Notebook -> kernel privé, GPU T4 x2, Internet activé.
 mkdir -p "$WORK/kernel"
+# Canal de suivi en direct (ntfy.sh) : nom secret stocké HORS du dépôt, injecté dans le notebook privé.
+NTFY_FILE="$HOME/.config/eagle-fr/ntfy_topic"
+[ -s "$NTFY_FILE" ] && export EAGLE_FR_NTFY_TOPIC="$(cat "$NTFY_FILE")"
 "$ROOT/.venv/bin/python" "$ROOT/scripts/make_kaggle_notebook.py" "$WORK/kernel/kaggle_eval.ipynb" "$@"
 cat > "$WORK/kernel/kernel-metadata.json" <<EOF
 {

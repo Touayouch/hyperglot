@@ -10,6 +10,7 @@ Un élément commençant par "!" est une commande shell brute : "!bash scripts/k
 
 import argparse
 import json
+import os
 
 DEFAULT_GPU0 = [
     "configs/experiments/b1_check_nothink_qwen3_1p7b.yaml",
@@ -50,12 +51,18 @@ def job_cmd(job: str) -> str:
     return job[1:] if job.startswith("!") else f"python -u -m eagle_fr.eval.run_eval --config {job}{LIMIT}"
 
 
+NTFY = os.environ.get("EAGLE_FR_NTFY_TOPIC", "")  # canal de suivi en direct (secret, hors git)
+
+
 def logged(cmd: str, log: str, tag: str) -> str:
-    """Log complet dans un fichier + lignes de progression (« => ») dans la sortie du notebook, préfixées,
-    pour suivre un run EN COURS (page Kaggle « Logs » ou `kaggle kernels logs`)."""
-    return (f"{cmd} 2>&1 | tee /kaggle/working/{log} "
-            f"| grep --line-buffered -E '=>|Error|Traceback|IDENTIQUE|DIFFÉRENT|pas [0-9]+/' "
-            f"| sed -u 's/^/[{tag}] /'")
+    """Log complet dans un fichier + lignes de progression préfixées, affichées ET envoyées au canal de suivi
+    (Kaggle ne diffuse pas les logs d'un run lancé par l'API avant sa fin). Fin d'étape signalée avec le code."""
+    short = cmd[:70].replace("'", "")
+    return (f"notify '[{tag}] début : {short}'; "
+            f"{cmd} 2>&1 | tee /kaggle/working/{log} "
+            f"| grep --line-buffered -E '=>|Error|Traceback|IDENTIQUE|DIFFÉRENT|pas [0-9]+/|Reprise' "
+            f"| sed -u 's/^/[{tag}] /' | while IFS= read -r l; do echo \"$l\"; notify \"$l\"; done; "
+            f"rc=${{PIPESTATUS[0]}}; notify \"[{tag}] fin d'étape, code $rc\"")
 
 
 def gpu_block(gpu: int, jobs: list[str]) -> str:
@@ -89,6 +96,7 @@ WORK = pathlib.Path("/kaggle/working")
 CODE = WORK / "eagle-fr"
 os.environ["EAGLE_FR_RESULTS"] = str(WORK / "results")
 os.environ["EAGLE_FR_OUT"] = str(WORK)
+os.environ["EAGLE_FR_NTFY_TOPIC"] = "__NTFY__"  # suivi en direct (vide = désactivé)
 try:
     from kaggle_secrets import UserSecretsClient
     os.environ["HF_TOKEN"] = UserSecretsClient().get_secret("HF_TOKEN")
@@ -123,8 +131,15 @@ if not args.no_tests:
 """)
 
 md("## Runs (2 GPU en parallèle)")
-code("%%bash\n" + both_block(args.both) + gpu_block(0, GPU0) + gpu_block(1, GPU1)
-     + "wait\ngrep -h \"=>\" /kaggle/working/log_gpu*.txt\ntail -n 3 /kaggle/working/log_gpu*.txt\n")
+NOTIFY_FN = (
+    "notify() { [ -n \"${EAGLE_FR_NTFY_TOPIC:-}\" ] && "
+    "curl -s -m 5 -d \"$(date +%H:%M) $1\" \"https://ntfy.sh/$EAGLE_FR_NTFY_TOPIC\" >/dev/null 2>&1; true; }\n"
+    "export -f notify\n"
+    "notify '[run] démarrage des jobs'\n"
+)
+code("%%bash\n" + NOTIFY_FN + both_block(args.both) + gpu_block(0, GPU0) + gpu_block(1, GPU1)
+     + "wait\nnotify '[run] FIN de tous les jobs'\n"
+     + "grep -h \"=>\" /kaggle/working/log_gpu*.txt\ntail -n 3 /kaggle/working/log_gpu*.txt\n")
 
 md("## Résumé")
 code("""
@@ -137,6 +152,9 @@ if p.exists():  # absent si aucun run run_eval (ex. tests de faisabilité) : pas
 else:
     print("Pas de summary.csv (aucun run run_eval dans ce notebook).")
 """)
+
+for c in cells:  # canal de suivi : injecté au moment de la génération, jamais écrit dans le dépôt
+    c["source"] = [s.replace("__NTFY__", NTFY) for s in c["source"]]
 
 nb = {
     "cells": cells,
