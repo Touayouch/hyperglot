@@ -1,0 +1,37 @@
+# E3 — mélange FR/EN : 15 000 FR + 5 000 EN, 1 époque. Même taille totale que E2 FR-20k (à comparer).
+# Les 15 000 FR sont inclus dans FR-20k ; validation FR identique à FR-20k (200), + 200 EN.
+name: e3_mix_fr15k_en5k_qwen3_4b
+seed: 0
+out_dir: /kaggle/working/train/e3_mix_fr15k_en5k_qwen3_4b
+target:
+  model_id: Qwen/Qwen3-4B
+  dtype: float16
+  device: cuda:0          # target sur le GPU 0, drafter sur le GPU 1
+  aux_layer_ids: null     # défaut [2, L//2, L-3], validé contre vLLM
+drafter:
+  init: AngelSlim/Qwen3-4B_eagle3   # fine-tuning : on garde son vocab (32k, anglais)
+  device: cuda:1
+data:
+  regen: [qwen3_4b_fr_all, qwen3_4b_en]   # FR (eagle-fr-regen-fr2) + EN UltraChat (eagle-fr-regen-en)
+  n_fr: 15000
+  n_en: 5000
+  val_per_lang: 200
+  max_len: 2048
+  filters: {wrong_lang: true, loops: true}   # QC du 2026-11-20 : 2,9 % de réponses en anglais (HC3), 0,14 % de boucles
+  max_source_share:                          # les 8 000 premières réponses ont 23 % de Logic Inference (visé : 7 %)
+    "Logic Inference OA (translated)": 0.10
+    "Human ChatGPT Comparison Corpus (translated)": 0.45
+    "Evol Instruct (translated)": 0.40
+train:
+  epochs: 1               # 1 passage : 20 000 exemples vus, 2x plus que FR-5k sur 2 époques (budget ~5 h sur T4)
+  lr: 6.0e-5
+  warmup_steps: 30
+  grad_accum: 16
+  ttt_steps: 3
+  step_decay: 0.9
+  grad_clip: 0.5
+  fp16: true
+  ckpt_minutes: 30
+  log_every: 10
+  eval_every: 250
+  export_dtype: bfloat16
