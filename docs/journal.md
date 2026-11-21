@@ -408,3 +408,22 @@ Config `e2_ft_fr5k_qwen3_4b.yaml` : 5 000 exemples FR (filtrés et plafonnés), 
   2. Comparer avec la valeur d'AngelSlim (τ ≈ 2,17 pour k = 2 sur MT-Bench). Faire ensuite la même chose sur Kaggle (GPU, fp16) avec plus de prompts.
   3. Écrire `eval/run_eval.py` (MT-Bench EN/FR) et les configs YAML.
   4. Test d'environnement Kaggle (phase 0) : toujours à faire.
+
+## E2 — évaluation MT-Bench du drafter FR-5k (2026-11-21, notebook `eagle-fr-bench` v1, environ 1 h)
+
+Même protocole qu'E0 (Qwen3-4B fp16 + tête LM fp32, non-thinking, 80 prompts × 2 tours, 256 tokens). Résultats dans `results/e2_eval_qwen3_4b/` et `results/summary.csv`.
+
+| τ (IC 95 %) | B1 AngelSlim (E0) | **E2 FR-5k** | Gain |
+|---|---|---|---|
+| FR, k = 3 | 1,530 | **2,100** [2,036 ; 2,168] | **+37 %** |
+| FR, k = 5 | 1,541 | **2,250** [2,164 ; 2,346] | **+46 %** |
+| EN, k = 3 | 2,168 | **2,378** [2,308 ; 2,457] | +10 % |
+| EN, k = 5 | 2,247 | **2,611** [2,509 ; 2,722] | +16 % |
+
+- **Objectif FR atteint** : τ_FR = 2,25 (k = 5), exactement la projection faite à partir de l'accuracy de validation. Écart FR/EN réduit de −31 % à −14 %.
+- **Pas de régression EN, au contraire** (+10 à +16 %), alors qu'aucune donnée EN n'a été utilisée. Explication probable : on entraîne sur les **sorties du target lui-même** (régénérées en non-thinking, même gabarit de chat). Le drafter apprend donc le style de Qwen3-4B non-thinking, qui ne dépend pas de la langue.
+- WhiFlash (CC BY-NC, comparaison seulement) reste devant en EN (2,62 / 3,03), mais E2 le dépasse nettement en FR (1,60 / 1,65).
+- Vérification lossless non activée dans cette config (comme E0) : la vérification gloutonne ne dépend pas du drafter (déjà validée en phase 2).
+- Incident : le lancement automatique après la remise à zéro du quota a échoué (bit exécutable de `kaggle_push.sh` perdu après édition), relancé à la main 3 min plus tard.
+
+**Suite :** E2 sur FR-1k et FR-20k (effet de la taille des données), E3 (mélange FR/EN), E4 (scratch avec V-MIX).
