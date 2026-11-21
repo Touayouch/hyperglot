@@ -427,3 +427,19 @@ Même protocole qu'E0 (Qwen3-4B fp16 + tête LM fp32, non-thinking, 80 prompts �
 - Incident : le lancement automatique après la remise à zéro du quota a échoué (bit exécutable de `kaggle_push.sh` perdu après édition), relancé à la main 3 min plus tard.
 
 **Suite :** E2 sur FR-1k et FR-20k (effet de la taille des données), E3 (mélange FR/EN), E4 (scratch avec V-MIX).
+
+## E2 — FR-1k : effet de la taille des données (2026-11-21, notebook `eagle-fr-train-1k` v1, 39 min d'entraînement + 1 h d'évaluation)
+
+Même config que FR-5k avec `data.n_fr=1000` (126 pas, sous-ensemble de FR-5k). Entraînement et évaluation MT-Bench dans le même notebook (`configs/experiments/e2_eval_fr1k_qwen3_4b.yaml`).
+
+| | B1 AngelSlim | **FR-1k** | FR-5k |
+|---|---|---|---|
+| Accuracy val. FR (pos 1 / 2 / 3) | 0,443 / 0,323 / 0,233 | 0,588 / 0,546 / 0,520 | 0,640 / 0,605 / 0,583 |
+| τ FR, k = 3 | 1,530 | **1,917** [1,852 ; 1,986] | 2,100 |
+| τ FR, k = 5 | 1,541 | **2,018** [1,937 ; 2,107] | 2,250 |
+| τ EN, k = 3 | 2,168 | **2,399** [2,331 ; 2,475] | 2,378 |
+| τ EN, k = 5 | 2,247 | **2,635** [2,539 ; 2,745] | 2,611 |
+
+- **FR** : 1 000 exemples donnent déjà 62 à 66 % du gain de FR-5k. Passer de 1k à 5k ajoute encore +10 % (k = 3) à +12 % (k = 5), IC disjoints : **plus de données FR aide encore** → FR-20k justifié.
+- **EN** : identique entre 1k et 5k (IC qui se recouvrent). Le gain EN vient très vite, ce qui confirme que c'est l'adaptation au style du target (non-thinking), pas à la langue.
+- Données FR utilisables dans les 8 000 premières réponses : environ 6 400 seulement après filtres et plafonds par source. D'où le lancement de la régénération des 18 000 prompts FR restants (notebook `eagle-fr-regen-fr2`, sortie `qwen3_4b_fr_all`, qui recopie aussi les 8 000 premières).

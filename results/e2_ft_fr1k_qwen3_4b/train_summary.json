@@ -1,0 +1,47 @@
+{
+  "name": "e2_ft_fr1k_qwen3_4b",
+  "finished": true,
+  "opt_steps": 126,
+  "total_steps": 126,
+  "n_train": {
+    "fr": 1000,
+    "en": 0
+  },
+  "n_val": {
+    "fr": 200
+  },
+  "init": {
+    "init": "AngelSlim/Qwen3-4B_eagle3",
+    "vocab": "celui du drafter de départ"
+  },
+  "aux_layer_ids": [
+    2,
+    18,
+    33
+  ],
+  "val_final": {
+    "fr": {
+      "loss": [
+        1.3446,
+        1.6015,
+        1.7817
+      ],
+      "acc": [
+        0.5876,
+        0.5462,
+        0.5195
+      ],
+      "positions": [
+        140121,
+        140121,
+        140121
+      ]
+    }
+  },
+  "minutes": 39.4,
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130"
+  },
+  "export": "/kaggle/working/train/e2_ft_fr1k_qwen3_4b/drafter"
+}

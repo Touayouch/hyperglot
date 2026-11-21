@@ -37,3 +37,7 @@ timestamp,experiment,target,drafter,dataset,k,turns,n_prompts,cycles,tau,ci_low,
 2026-11-21 00:35:31,e2_eval_qwen3_4b,Qwen/Qwen3-4B,e2_ft_fr5k,mt_bench_fr,3,2,80,17059,2.0998,2.0361,2.1675,"[0.5647, 0.3341, 0.2009]",cuda,float16,1457.5
 2026-11-21 00:50:56,e2_eval_qwen3_4b,Qwen/Qwen3-4B,e2_ft_fr5k,mt_bench_en,5,2,80,12924,2.6106,2.5095,2.7224,"[0.6602, 0.4181, 0.2613, 0.167, 0.1041]",cuda,float16,1224.9
 2026-11-21 01:02:43,e2_eval_qwen3_4b,Qwen/Qwen3-4B,e2_ft_fr5k,mt_bench_fr,5,2,80,15945,2.25,2.1644,2.3464,"[0.5544, 0.322, 0.1907, 0.1124, 0.0706]",cuda,float16,1632.1
+2026-11-21 10:45:01,e2_eval_qwen3_4b,Qwen/Qwen3-4B,e2_ft_fr1k,mt_bench_en,3,2,80,14047,2.3988,2.3308,2.4745,"[0.6777, 0.44, 0.2812]",cuda,float16,1222.1
+2026-11-21 10:51:35,e2_eval_qwen3_4b,Qwen/Qwen3-4B,e2_ft_fr1k,mt_bench_fr,3,2,80,18685,1.9169,1.8524,1.9858,"[0.4931, 0.2694, 0.1543]",cuda,float16,1614.6
+2026-11-21 11:06:16,e2_eval_qwen3_4b,Qwen/Qwen3-4B,e2_ft_fr1k,mt_bench_en,5,2,80,12812,2.6354,2.539,2.7452,"[0.6688, 0.4274, 0.268, 0.1682, 0.103]",cuda,float16,1274.5
+2026-11-21 11:21:07,e2_eval_qwen3_4b,Qwen/Qwen3-4B,e2_ft_fr1k,mt_bench_fr,5,2,80,17779,2.0177,1.9369,2.1072,"[0.4826, 0.2594, 0.1462, 0.0823, 0.0472]",cuda,float16,1772.3
