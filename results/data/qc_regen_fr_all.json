@@ -1,0 +1,32 @@
+{
+  "dir": "results/kaggle/regen_fr2_v1/regen/qwen3_4b_fr_all",
+  "n": 25807,
+  "par_langue": {
+    "fr": {
+      "n": 25807,
+      "tronquees": 2895,
+      "vides": 0,
+      "boucles": 52,
+      "tokens_reponse_moy": 704.1,
+      "tokens_reponse_med": 575,
+      "tokens_reponse_p90": 1536,
+      "tokens_prompt_moy": 93.5,
+      "langue_detectee": {
+        "fr": 24902,
+        "en": 626,
+        "?": 279
+      },
+      "mauvaise_langue": 626,
+      "par_source": {
+        "Human ChatGPT Comparison Corpus (translated)": 7800,
+        "Logic Inference OA (translated)": 1820,
+        "Evol Instruct (translated)": 7800,
+        "Dolly (translated)": 5200,
+        "Grade School Math (translated)": 1820,
+        "Aya Dataset": 1114,
+        "Open Assistant Conversations FR": 253
+      },
+      "part_utilisable": 0.8878
+    }
+  }
+}

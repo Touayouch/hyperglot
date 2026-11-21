@@ -1,0 +1,26 @@
+{
+  "dir": "results/kaggle/regen_en_v1/regen/qwen3_4b_en",
+  "n": 10000,
+  "par_langue": {
+    "en": {
+      "n": 10000,
+      "tronquees": 1338,
+      "vides": 0,
+      "boucles": 13,
+      "tokens_reponse_moy": 831.5,
+      "tokens_reponse_med": 825.0,
+      "tokens_reponse_p90": 1536,
+      "tokens_prompt_moy": 154.8,
+      "langue_detectee": {
+        "en": 9919,
+        "fr": 16,
+        "?": 65
+      },
+      "mauvaise_langue": 16,
+      "par_source": {
+        "UltraChat 200k": 10000
+      },
+      "part_utilisable": 0.8662
+    }
+  }
+}

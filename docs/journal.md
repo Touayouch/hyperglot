@@ -443,3 +443,15 @@ Même config que FR-5k avec `data.n_fr=1000` (126 pas, sous-ensemble de FR-5k). 
 - **FR** : 1 000 exemples donnent déjà 62 à 66 % du gain de FR-5k. Passer de 1k à 5k ajoute encore +10 % (k = 3) à +12 % (k = 5), IC disjoints : **plus de données FR aide encore** → FR-20k justifié.
 - **EN** : identique entre 1k et 5k (IC qui se recouvrent). Le gain EN vient très vite, ce qui confirme que c'est l'adaptation au style du target (non-thinking), pas à la langue.
 - Données FR utilisables dans les 8 000 premières réponses : environ 6 400 seulement après filtres et plafonds par source. D'où le lancement de la régénération des 18 000 prompts FR restants (notebook `eagle-fr-regen-fr2`, sortie `qwen3_4b_fr_all`, qui recopie aussi les 8 000 premières).
+
+## Régénération FR complète + EN (2026-11-21, notebooks `eagle-fr-regen-fr2` et `eagle-fr-regen-en`, en parallèle)
+
+- **FR** : les 25 807 prompts sont faits (shards 8 à 25 générés, 0 à 7 recopiés depuis `regen-fr1`), environ 7 h, 210 à 320 tok/s par GPU. Sortie `qwen3_4b_fr_all`. QC (`results/data/qc_regen_fr_all.json`) : 0 vide, 52 boucles (0,2 %), 626 en anglais (2,4 %), 2 895 tronquées (11 %, gardées), 704 tokens en moyenne. **24 000 exemples utilisables** après filtres et plafonds par source.
+- **EN** : 10 000 prompts UltraChat (sur 22 000 sélectionnés), environ 5 h 20. Sortie `qwen3_4b_en`. QC (`results/data/qc_regen_en.json`) : 0 vide, 13 boucles, 16 en français, 13 % tronquées, 832 tokens en moyenne.
+- Les prompts reconstruits sur Kaggle sont IDENTIQUES (SHA-256) dans les deux notebooks.
+- Quota après ces runs : 15,4 h utilisées sur 30.
+
+## E2 FR-20k — lancé (2026-11-21, notebook `eagle-fr-train-20k`)
+
+- `configs/experiments/e2_ft_fr20k_qwen3_4b.yaml` : 20 000 exemples FR, **1 époque** (budget T4 : 2 époques ≈ 10,5 h), le reste identique à FR-5k. Évaluation MT-Bench dans le même notebook.
+- **Attention** : le jeu de validation est tiré des 25 807 réponses ; il est donc différent de celui de FR-1k/FR-5k (0 exemple commun). Les accuracies de validation ne sont pas comparables entre runs : **comparer sur MT-Bench**. 4 015 des 5 000 exemples de FR-5k sont dans FR-20k.
