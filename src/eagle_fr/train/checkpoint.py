@@ -43,7 +43,15 @@ def load_checkpoint(*candidates: str | Path | None) -> dict | None:
             continue
         p = Path(c)
         f = p if p.is_file() else p / "latest.pt"
+        if not f.exists() and not p.is_absolute() and Path("/kaggle/input").exists():
+            # Sortie d'un notebook précédent montée en entrée : chemin exact inconnu, on cherche un dossier dont le
+            # chemin se termine par `c` (ex. "train/e3_mix_fr15k_en5k_qwen3_4b/ckpt") et qui contient latest.pt.
+            hits = sorted(d for d in Path("/kaggle/input").rglob(p.name)
+                          if d.is_dir() and d.as_posix().endswith(p.as_posix()) and (d / "latest.pt").exists())
+            if hits:
+                f = hits[0] / "latest.pt"
         if f.exists():
+            print(f"=> reprise depuis {f}", flush=True)
             return torch.load(f, map_location="cpu", weights_only=False)
     return None
 

@@ -69,3 +69,28 @@ def test_resume_after_cut(setup):
     assert (out / "ckpt" / "latest.pt").exists() and (out / "drafter").exists()
     s2 = train(make_cfg(setup, out))  # reprend au pas 5
     assert s2["finished"] and s2["opt_steps"] == s2["total_steps"]
+
+
+def test_rebuild_vocab_from_public_drafter(setup, tiny_model):
+    """E4 : on part d'un drafter existant (ici celui de run1) et on remplace son vocab ; les tokens communs gardent
+    leurs lignes de lm_head, la couche entraînée est conservée, et l'entraînement repart sans erreur."""
+    from eagle_fr.train.train_online import build_head
+
+    src = setup / "run1" / "drafter"
+    if not src.exists():
+        train(make_cfg(setup, setup / "run1"))
+    old = load_eagle3(src)
+    old_ids = old.draft_to_target(torch.arange(old.cfg.draft_vocab_size)).tolist()
+    cfg = make_cfg(setup, setup / "run3")
+    cfg["drafter"] = {"init": str(src), "vocab": "rebuild", "vocab_mix_fr": 1.0, "device": "cpu",
+                      "vocab_sources": [str(setup / "regen")]}
+    head, info = build_head(cfg, tiny_model, [], [2, 4, 5], [0], val={})
+    new_ids = head.draft_to_target(torch.arange(head.cfg.draft_vocab_size)).tolist()
+    assert new_ids == sorted(new_ids) and 0 in new_ids and head.t2d.sum() == len(new_ids)
+    assert info["tokens_communs_avec_ancien_vocab"] > 0
+    for j, t in enumerate(new_ids):  # lignes conservées pour les tokens communs
+        if t in old_ids:
+            assert torch.allclose(head.lm_head.weight[j], old.lm_head.weight[old_ids.index(t)])
+    assert torch.allclose(head.fc.weight, old.fc.weight)  # couche entraînée conservée
+    s = train({**cfg, "train": {**cfg["train"], "max_steps": 3}})
+    assert s["opt_steps"] == 3 and (setup / "run3" / "drafter").exists()

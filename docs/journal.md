@@ -487,3 +487,34 @@ Même config que FR-5k avec `data.n_fr=1000` (126 pas, sous-ensemble de FR-5k). 
 - Validation au pas 972 : FR 0,646 / 0,612 / 0,588 (FR-20k fini : 0,655 / 0,623 / 0,599, même jeu) ; EN 0,728 / 0,684 / 0,660.
 - **À faire** (quota renouvelé le 28/11) : reprendre au pas 972 (`train.resume_from`, sortie d'`eagle-fr-train-e3` en entrée), environ 1 h 15, puis l'évaluation.
 - **Leçon** : estimer le budget avec la longueur moyenne réelle des exemples, pas avec la vitesse d'un autre run.
+
+## E4 — préparation (2026-11-22, sans GPU)
+
+- **Choix** : plutôt qu'un drafter « from scratch » (couche aléatoire : avec 20k exemples sur T4, il serait probablement moins bon pour des raisons qui n'ont rien à voir avec le vocab), E4 garde la couche et `fc` d'AngelSlim et **remplace seulement le draft vocab** par V-MIX (`drafter.vocab: rebuild`). Seule différence avec E2 FR-20k : le vocab. Le mode `scratch` reste disponible.
+- **lm_head** : lignes d'AngelSlim conservées pour les 26 996 tokens communs ; pour les ~5 000 nouveaux, lignes du lm_head du target remises à l'échelle.
+- **Vocab** compté sur toutes les réponses régénérées FR + EN (`drafter.vocab_sources`, validation exclue), pour ne pas perdre l'anglais même quand on entraîne en FR seul.
+- **Couverture mesurée sur nos réponses Qwen3-4B** (validation FR tenue à part) :
+
+| Vocab (32k) | FR | EN |
+|---|---|---|
+| AngelSlim | **81,9 %** | 98,5 % |
+| V-MIX w_fr = 0,5 (retenu) | **99,1 %** | 98,0 % |
+| V-MIX w_fr = 0,7 | 99,3 % | 97,8 % |
+
+  Avec le vocab d'AngelSlim, 18 % des tokens FR ne peuvent **jamais** être proposés par le drafter : c'est un plafond dur sur l'acceptation (accuracy pos. 1 de FR-20k : 65,5 %). Gros potentiel pour E4.
+- Code : `build_vocab_ids` + mode `rebuild` dans `train_online.py` ; reprise depuis la sortie d'un notebook précédent cherchée dans `/kaggle/input` (`checkpoint.py`). Nouveau test (`test_rebuild_vocab_from_public_drafter`), **41 tests OK**.
+- Configs : `configs/experiments/e4_vocab_fr20k_qwen3_4b.yaml`, `configs/experiments/e4_eval_qwen3_4b.yaml`.
+
+**Plan au renouvellement du quota (samedi 28/11, 01:00), en parallèle :**
+
+```bash
+# E3 : reprise au pas 972 (nouveau notebook : ne pas écraser la sortie d'eagle-fr-train-e3, qui contient le checkpoint)
+TRAIN='!python -u -m eagle_fr.train.train_online --config configs/experiments/e3_mix_fr15k_en5k_qwen3_4b.yaml --set train.resume_from=[train/e3_mix_fr15k_en5k_qwen3_4b/ckpt] train.time_budget_h=3.0'
+KERNEL=eagle-fr-train-e3b EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassantouayouch/eagle-fr-regen-en hassantouayouch/eagle-fr-train-e3" \
+  scripts/kaggle_push.sh --no-tests --both "$TRAIN" --gpu0 "configs/experiments/e3_eval_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e3_eval_qwen3_4b.yaml --datasets mt_bench_fr"
+
+# E4 : vocab V-MIX (environ 6 h 30 avec l'évaluation)
+TRAIN='!python -u -m eagle_fr.train.train_online --config configs/experiments/e4_vocab_fr20k_qwen3_4b.yaml --set train.time_budget_h=6.5'
+KERNEL=eagle-fr-train-e4 EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassantouayouch/eagle-fr-regen-en" \
+  scripts/kaggle_push.sh --no-tests --both "$TRAIN" --gpu0 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_fr"
+```

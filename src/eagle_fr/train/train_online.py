@@ -31,7 +31,7 @@ from eagle_fr.eval.target import load_target_model, text_config
 from eagle_fr.model.eagle3_head import Eagle3Config, Eagle3Head, default_aux_layer_ids
 from eagle_fr.model.io import load_eagle3, save_eagle3
 from eagle_fr.train.checkpoint import load_checkpoint, rng_state, save_checkpoint, set_rng_state
-from eagle_fr.train.data import Example, load_regen, make_splits
+from eagle_fr.train.data import Example, keep_row, load_regen, make_splits
 from eagle_fr.vocab.build_vocab import count_tokens, mix_weights, top_k_vocab
 
 
@@ -125,14 +125,63 @@ def summarize(acc: list[list[float]]) -> dict:
 # --------------------------------------------------------------------------- drafter
 
 
-def build_head(cfg: dict, target_model, train: list[Example], aux_ids: list[int], eos_ids: list[int]) -> tuple[Eagle3Head, dict]:
-    dcfg = cfg["drafter"]
+def build_vocab_ids(dcfg: dict, data_cfg: dict, train: list[Example], val: dict[str, list[Example]],
+                    vocab_size: int, k: int, eos_ids: list[int]) -> tuple[np.ndarray, dict]:
+    """Draft vocab V-MIX : top-k des fréquences FR et EN mélangées (poids `vocab_mix_fr`), tokens de fin inclus.
+
+    Par défaut, compté sur les réponses d'entraînement. Avec `drafter.vocab_sources` (dossiers de shards), compté
+    sur toutes ces réponses régénérées (filtrées, validation exclue) : utile quand on entraîne en FR seul mais
+    qu'on veut un vocab qui couvre aussi l'anglais.
+    """
+    src = dcfg.get("vocab_sources")
+    if src:
+        val_ids = {e.id for v in val.values() for e in v}
+        filters = data_cfg.get("filters") or {}
+        rows = [r for r in load_regen(src) if r["id"] not in val_ids and (not filters or keep_row(r, filters))]
+        seqs = {lang: [r["response_token_ids"] for r in rows if r["lang"] == lang] for lang in ("fr", "en")}
+        origin = f"réponses régénérées {list(src)} (validation exclue)"
+    else:
+        seqs = {lang: [e.ids[e.loss_start:] for e in train if e.lang == lang] for lang in ("fr", "en")}
+        origin = "réponses d'entraînement"
+    counts = {lang: count_tokens(s, vocab_size) for lang, s in seqs.items()}
+    w_fr = float(dcfg.get("vocab_mix_fr", 0.5))
+    ids = top_k_vocab(mix_weights(counts["en"], counts["fr"], w_fr), k, always_include=eos_ids)
+    return ids, {"vocab": f"V-MIX construit sur les {origin}", "vocab_mix_fr": w_fr, "draft_vocab_size": k,
+                 "vocab_docs": {lang: len(s) for lang, s in seqs.items()}}
+
+
+def build_head(cfg: dict, target_model, train: list[Example], aux_ids: list[int], eos_ids: list[int],
+               val: dict[str, list[Example]] | None = None) -> tuple[Eagle3Head, dict]:
+    dcfg, data_cfg = cfg["drafter"], cfg.get("data", {})
+    val = val or {}
     info: dict = {"init": dcfg["init"]}
+    tc = text_config(target_model.config)
+    target_w = target_model.get_output_embeddings().weight
     if dcfg["init"] != "scratch":
         head = load_eagle3(dcfg["init"], revision=dcfg.get("revision"))
-        info["vocab"] = "celui du drafter de départ"
+        if dcfg.get("vocab", "keep") != "rebuild":
+            info["vocab"] = "celui du drafter de départ"
+            return head, info
+        # Drafter public + NOUVEAU vocab (E4) : on garde la couche et fc entraînées, on remplace le draft vocab.
+        # lm_head : lignes de l'ancien lm_head pour les tokens communs ; pour les nouveaux tokens, lignes du lm_head
+        # du target, remises à l'échelle (norme moyenne de l'ancien lm_head).
+        k = head.cfg.draft_vocab_size
+        ids, vinfo = build_vocab_ids(dcfg, data_cfg, train, val, tc.vocab_size, k, eos_ids)
+        with torch.no_grad():
+            old_ids = head.draft_to_target(torch.arange(k, device=head.d2t.device)).cpu()
+            old_w = head.lm_head.weight.detach().float().cpu()
+            row_of = {int(t): i for i, t in enumerate(old_ids.tolist())}
+            new_w = target_w.detach()[torch.from_numpy(ids).to(target_w.device)].float().cpu()
+            new_w *= old_w.norm(dim=1).mean() / new_w.norm(dim=1).mean().clamp_min(1e-8)
+            common = [(j, row_of[int(t)]) for j, t in enumerate(ids.tolist()) if int(t) in row_of]
+            if common:
+                jn, jo = map(torch.tensor, zip(*common))
+                new_w[jn] = old_w[jo]
+            head.set_vocab_mapping(torch.from_numpy(ids))
+            head.lm_head.weight.copy_(new_w.to(head.lm_head.weight.dtype))
+        vinfo["tokens_communs_avec_ancien_vocab"] = len(common)
+        info.update(vinfo)
         return head, info
-    tc = text_config(target_model.config)
     rope = getattr(tc, "rope_theta", None) or (getattr(tc, "rope_parameters", None) or {}).get("rope_theta", 1e6)
     vsize = int(dcfg.get("draft_vocab_size", 32000))
     ec = Eagle3Config(
@@ -142,16 +191,11 @@ def build_head(cfg: dict, target_model, train: list[Example], aux_ids: list[int]
         rms_norm_eps=tc.rms_norm_eps, rope_theta=float(rope), aux_hidden_state_layer_ids=aux_ids,
     )
     head = Eagle3Head(ec)
-    counts = {lang: count_tokens([e.ids[e.loss_start:] for e in train if e.lang == lang], tc.vocab_size)
-              for lang in ("fr", "en")}
-    w_fr = float(dcfg.get("vocab_mix_fr", 0.5))
-    weights = mix_weights(counts["en"], counts["fr"], w_fr)
-    ids = top_k_vocab(weights, vsize, always_include=eos_ids)
+    ids, vinfo = build_vocab_ids(dcfg, data_cfg, train, val, tc.vocab_size, vsize, eos_ids)
     head.set_vocab_mapping(torch.from_numpy(ids))
     with torch.no_grad():  # lm_head du drafter = lignes du lm_head du target pour les tokens du vocab
-        w = target_model.get_output_embeddings().weight
-        head.lm_head.weight.copy_(w.detach()[torch.from_numpy(ids).to(w.device)].float().cpu())
-    info.update({"vocab": "construit sur les réponses d'entraînement", "vocab_mix_fr": w_fr, "draft_vocab_size": vsize})
+        head.lm_head.weight.copy_(target_w.detach()[torch.from_numpy(ids).to(target_w.device)].float().cpu())
+    info.update(vinfo)
     return head, info
 
 
@@ -217,7 +261,7 @@ def train(cfg: dict) -> dict:
     eos_ids = sorted(eos_ids)
 
     # Drafter.
-    head, init_info = build_head(cfg, target, train_set, aux_ids, eos_ids)
+    head, init_info = build_head(cfg, target, train_set, aux_ids, eos_ids, val)
     d_dev = torch.device(dcfg.get("device") or ("cuda:1" if cuda and torch.cuda.device_count() > 1 else
                                                 ("cuda:0" if cuda else "cpu")))
     head = head.float().to(d_dev).train()
