@@ -65,6 +65,7 @@ def test_resume_after_cut(setup):
     out = setup / "run2"
     s1 = train(make_cfg(setup, out, max_steps=5))
     assert not s1["finished"] and s1["opt_steps"] == 5
-    assert (out / "ckpt" / "latest.pt").exists() and not (out / "drafter").exists()
+    # Arrêt avant la fin : checkpoint pour la reprise ET export partiel (pour l'évaluation qui suit).
+    assert (out / "ckpt" / "latest.pt").exists() and (out / "drafter").exists()
     s2 = train(make_cfg(setup, out))  # reprend au pas 5
     assert s2["finished"] and s2["opt_steps"] == s2["total_steps"]

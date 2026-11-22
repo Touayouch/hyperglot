@@ -1,0 +1,64 @@
+{
+  "name": "e3_mix_fr15k_en5k_qwen3_4b",
+  "finished": false,
+  "opt_steps": 972,
+  "total_steps": 1250,
+  "n_train": {
+    "fr": 15000,
+    "en": 5000
+  },
+  "n_val": {
+    "en": 200,
+    "fr": 200
+  },
+  "init": {
+    "init": "AngelSlim/Qwen3-4B_eagle3",
+    "vocab": "celui du drafter de départ"
+  },
+  "aux_layer_ids": [
+    2,
+    18,
+    33
+  ],
+  "val_final": {
+    "en": {
+      "loss": [
+        1.093,
+        1.288,
+        1.4101
+      ],
+      "acc": [
+        0.7279,
+        0.6841,
+        0.6604
+      ],
+      "positions": [
+        167959,
+        167959,
+        167959
+      ]
+    },
+    "fr": {
+      "loss": [
+        0.9818,
+        1.1684,
+        1.3106
+      ],
+      "acc": [
+        0.6458,
+        0.612,
+        0.5881
+      ],
+      "positions": [
+        143416,
+        143416,
+        143416
+      ]
+    }
+  },
+  "minutes": 325.9,
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130"
+  }
+}

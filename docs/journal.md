@@ -455,3 +455,35 @@ Même config que FR-5k avec `data.n_fr=1000` (126 pas, sous-ensemble de FR-5k). 
 
 - `configs/experiments/e2_ft_fr20k_qwen3_4b.yaml` : 20 000 exemples FR, **1 époque** (budget T4 : 2 époques ≈ 10,5 h), le reste identique à FR-5k. Évaluation MT-Bench dans le même notebook.
 - **Attention** : le jeu de validation est tiré des 25 807 réponses ; il est donc différent de celui de FR-1k/FR-5k (0 exemple commun). Les accuracies de validation ne sont pas comparables entre runs : **comparer sur MT-Bench**. 4 015 des 5 000 exemples de FR-5k sont dans FR-20k.
+
+## E2 FR-20k — résultats (2026-11-22, notebook `eagle-fr-train-20k` v1, 314 min d'entraînement + 1 h d'évaluation)
+
+1 250 pas (20 000 exemples, 1 époque), terminé. Validation FR (jeu complet, pas comparable aux runs précédents) : 0,446 / 0,338 / 0,252 au départ, puis **0,655 / 0,623 / 0,599** à la fin.
+
+| τ MT-Bench | B1 AngelSlim | FR-1k | FR-5k | **FR-20k** |
+|---|---|---|---|---|
+| FR, k = 3 | 1,530 | 1,917 | 2,100 | **2,171** [2,110 ; 2,236] |
+| FR, k = 5 | 1,541 | 2,018 | 2,250 | **2,344** [2,260 ; 2,436] |
+| EN, k = 3 | 2,168 | 2,399 | 2,378 | 2,375 |
+| EN, k = 5 | 2,247 | 2,635 | 2,611 | 2,609 |
+
+**Différences appariées** (bootstrap sur les mêmes 80 prompts, 4 000 tirages, IC 95 %) :
+
+| | FR k = 3 | FR k = 5 | EN k = 3 | EN k = 5 |
+|---|---|---|---|---|
+| FR-5k − FR-1k | +0,183 [0,169 ; 0,196] | +0,232 [0,216 ; 0,251] | −0,020 [−0,033 ; −0,008] | −0,025 [−0,043 ; −0,006] |
+| FR-20k − FR-5k | **+0,071** [0,061 ; 0,082] | **+0,094** [0,080 ; 0,108] | −0,004 (n.s.) | −0,002 (n.s.) |
+| FR-20k − B1 | **+0,641** (+42 %) | **+0,802** (+52 %) | +0,206 (+10 %) | +0,362 (+16 %) |
+
+- **Plus de données FR aide encore, mais avec des rendements décroissants** : +0,18 à +0,23 de 1k à 5k, puis +0,07 à +0,09 de 5k à 20k (avec 1 époque au lieu de 2, donc 2x plus d'exemples vus seulement). Gains significatifs (IC appariés loin de 0).
+- **EN stable** dès 1k (l'écart 1k → 5k est minuscule, −1 %).
+- **Écart FR/EN** (k = 5) : −31 % pour B1, −10 % pour FR-20k.
+- **Meilleur drafter à ce jour : FR-20k.**
+
+## E3 (15k FR + 5k EN) — incident : coupé par le budget, évaluation non faite (2026-11-22, notebook `eagle-fr-train-e3` v1)
+
+- Plus lent que prévu : 0,85 à 1 ex/s (contre 1,15 pour FR-20k), car les réponses EN sont plus longues (832 tokens contre 704). Le budget de 5,3 h a arrêté proprement l'entraînement au **pas 972 / 1 250** (checkpoint sauvegardé, 2,5 Go).
+- **Bug** : en cas d'arrêt par le budget, le drafter n'était pas exporté (seulement le checkpoint), donc l'évaluation MT-Bench du même notebook a échoué (`HFValidationError`, dossier `drafter` absent). **Corrigé** : export systématique (`train.export_partial`, vrai par défaut) ; `finished` dans le résumé dit si le run est allé au bout. Test mis à jour, 40 tests OK.
+- Validation au pas 972 : FR 0,646 / 0,612 / 0,588 (FR-20k fini : 0,655 / 0,623 / 0,599, même jeu) ; EN 0,728 / 0,684 / 0,660.
+- **À faire** (quota renouvelé le 28/11) : reprendre au pas 972 (`train.resume_from`, sortie d'`eagle-fr-train-e3` en entrée), environ 1 h 15, puis l'évaluation.
+- **Leçon** : estimer le budget avec la longueur moyenne réelle des exemples, pas avec la vitesse d'un autre run.

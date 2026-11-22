@@ -334,7 +334,9 @@ def train(cfg: dict) -> dict:
         "val_final": final, "minutes": round((time.time() - t_start) / 60, 1),
         "versions": {"python": platform.python_version(), "torch": torch.__version__},
     }
-    if done:
+    # Export aussi en cas d'arrêt par le budget de temps (sinon l'évaluation qui suit dans le même notebook échoue :
+    # incident E3 du 2026-11-22). `finished` dans le résumé dit si l'entraînement est allé au bout.
+    if done or trc.get("export_partial", True):
         head_export = head.cpu()
         save_eagle3(head_export, out_dir / "drafter", dtype=getattr(torch, trc.get("export_dtype", "bfloat16")))
         summary["export"] = str(out_dir / "drafter")
