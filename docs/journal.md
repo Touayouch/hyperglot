@@ -524,3 +524,17 @@ KERNEL=eagle-fr-train-e4 EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassa
 
 - **E3, reprise de l'entraînement lancée tout de suite** (2026-11-22, notebook `eagle-fr-train-e3b`, budget 1,9 h) avec le quota restant (2,9 h). L'évaluation (environ 1 h) est repoussée à samedi pour garder une marge : un run qui épuise le quota est coupé et sa sortie perdue. Samedi : `KERNEL=eagle-fr-eval-e3 EXTRA_KERNELS="hassantouayouch/eagle-fr-train-e3b" scripts/kaggle_push.sh --no-tests --gpu0 "configs/experiments/e3_eval_input_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e3_eval_input_qwen3_4b.yaml --datasets mt_bench_fr"`.
 - **E3 terminé** (notebook `eagle-fr-train-e3b`, 91 min, pas 972 → 1 250, `finished: true`, drafter exporté). Validation finale : FR **0,648 / 0,615 / 0,591**, EN 0,729 / 0,686 / 0,662. À comparer à FR-20k sur la même validation FR : 0,655 / 0,623 / 0,599. E3 est donc légèrement en dessous en FR (environ −0,7 point), ce qui est attendu avec 15k FR au lieu de 20k. La question est de savoir si l'EN y gagne : réponse sur MT-Bench samedi. Quota restant : 1,4 h.
+
+## E3 — résultats MT-Bench (2026-11-22, notebook `eagle-fr-eval-e3`, k = 5 seulement, environ 40 min)
+
+| τ, k = 5 | B1 AngelSlim | WhiFlash (NC) | FR-20k | **E3 15k FR + 5k EN** |
+|---|---|---|---|---|
+| FR | 1,541 | 1,651 | **2,344** | 2,307 [2,224 ; 2,401] |
+| EN | 2,247 | 3,028 | 2,609 | **2,887** [2,784 ; 3,003] |
+
+Différences appariées (mêmes 80 prompts, bootstrap 4 000) :
+- E3 − FR-20k : **FR −0,037** [−0,047 ; −0,027] (−1,6 %), **EN +0,278** [0,254 ; 0,303] (+10,7 %).
+- E3 − B1 : FR +0,766 (+50 %), EN +0,640 (+28 %).
+- E3 − WhiFlash : FR +0,656, EN −0,141 (WhiFlash, non commercial, reste devant en EN).
+
+**Conclusion E3** : remplacer 5 000 exemples FR par 5 000 EN **coûte très peu en FR (−1,6 %) et rapporte beaucoup en EN (+10,7 %)**. Écart FR/EN (k = 5) : −20 % pour E3, contre −10 % pour FR-20k et −31 % pour B1. Pour un drafter « bilingue » (cas réel d'une entreprise française, avec du contenu en anglais), **le mélange est le meilleur compromis**. Pour E4 (vocab) on garde FR-20k comme référence (comparaison propre), puis on combinera vocab V-MIX + mélange pour le drafter final.
