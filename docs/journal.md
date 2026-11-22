@@ -518,3 +518,6 @@ TRAIN='!python -u -m eagle_fr.train.train_online --config configs/experiments/e4
 KERNEL=eagle-fr-train-e4 EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassantouayouch/eagle-fr-regen-en" \
   scripts/kaggle_push.sh --no-tests --both "$TRAIN" --gpu0 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_fr"
 ```
+- **Test sur Kaggle** (notebook `eagle-fr-smoke`, environ 20 min) :
+  - **reprise E3 OK** : checkpoint trouvé dans `/kaggle/input/notebooks/hassantouayouch/eagle-fr-train-e3/...`, reprise au pas 973 ;
+  - **E4 OK** : drafter AngelSlim + vocab V-MIX construit, entraînement lancé. Accuracy de départ 0,449 / 0,345 / 0,261, identique à AngelSlim avec son vocab (0,446 / 0,338 / 0,252) : rien n'est cassé. La perte de départ est plus haute (4,57 contre 2,54), ce qui est normal : la distribution du target est maintenant comparée sur les ~5 000 nouveaux tokens FR, que le drafter ne sait pas encore prédire.
