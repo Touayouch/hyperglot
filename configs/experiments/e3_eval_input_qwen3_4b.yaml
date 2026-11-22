@@ -1,0 +1,10 @@
+# Évaluation MT-Bench du drafter E3 (15k FR + 5k EN) dans un notebook SÉPARÉ : le drafter est lu dans la sortie
+# du notebook eagle-fr-train-e3b, montée en entrée (chemin relatif cherché dans /kaggle/input).
+name: e3_eval_qwen3_4b
+target: {model_id: Qwen/Qwen3-4B, dtype: float16, fp32_lm_head: true, enable_thinking: false}
+drafters:
+  - {name: e3_mix_fr15k_en5k, type: eagle3, path: e3_mix_fr15k_en5k_qwen3_4b/drafter}
+datasets: [mt_bench_en, mt_bench_fr]
+k: [3, 5]
+turns: 2
+max_new_tokens: 256
