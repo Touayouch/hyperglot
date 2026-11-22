@@ -5,6 +5,6 @@ target: {model_id: Qwen/Qwen3-4B, dtype: float16, fp32_lm_head: true, enable_thi
 drafters:
   - {name: e3_mix_fr15k_en5k, type: eagle3, path: e3_mix_fr15k_en5k_qwen3_4b/drafter}
 datasets: [mt_bench_en, mt_bench_fr]
-k: [3, 5]
+k: [5]        # k = 5 seulement (quota restant 1,4 h le 22/11) ; k = 3 à ajouter si besoin
 turns: 2
 max_new_tokens: 256
