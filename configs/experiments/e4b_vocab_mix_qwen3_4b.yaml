@@ -1,0 +1,41 @@
+# E4b — candidat final : recette E3 (15 000 FR + 5 000 EN, 1 époque) + draft vocab V-MIX de E4.
+# Combine les deux gains : mélange (EN +10,7 % pour FR -1,6 %) et vocab (couverture FR 82 % -> 99 %).
+# Validation identique à E3 (200 FR + 200 EN). Vitesse attendue ~0,9 ex/s (réponses EN plus longues) : ~6,2 h.
+name: e4b_vocab_mix_qwen3_4b
+seed: 0
+out_dir: /kaggle/working/train/e4b_vocab_mix_qwen3_4b
+target:
+  model_id: Qwen/Qwen3-4B
+  dtype: float16
+  device: cuda:0          # target sur le GPU 0, drafter sur le GPU 1
+  aux_layer_ids: null     # défaut [2, L//2, L-3], validé contre vLLM
+drafter:
+  init: AngelSlim/Qwen3-4B_eagle3   # on garde la couche et fc entraînées...
+  vocab: rebuild                    # ... mais on remplace le draft vocab (32k) par V-MIX (comme E4)
+  vocab_mix_fr: 0.5
+  vocab_sources: [qwen3_4b_fr_all, qwen3_4b_en]
+  device: cuda:1
+data:
+  regen: [qwen3_4b_fr_all, qwen3_4b_en]   # FR (eagle-fr-regen-fr2) + EN UltraChat (eagle-fr-regen-en)
+  n_fr: 15000
+  n_en: 5000
+  val_per_lang: 200
+  max_len: 2048
+  filters: {wrong_lang: true, loops: true}   # QC du 2026-11-20 : 2,9 % de réponses en anglais (HC3), 0,14 % de boucles
+  max_source_share:                          # les 8 000 premières réponses ont 23 % de Logic Inference (visé : 7 %)
+    "Logic Inference OA (translated)": 0.10
+    "Human ChatGPT Comparison Corpus (translated)": 0.45
+    "Evol Instruct (translated)": 0.40
+train:
+  epochs: 1               # 1 passage : 20 000 exemples vus, 2x plus que FR-5k sur 2 époques (budget ~5 h sur T4)
+  lr: 6.0e-5
+  warmup_steps: 30
+  grad_accum: 16
+  ttt_steps: 3
+  step_decay: 0.9
+  grad_clip: 0.5
+  fp16: true
+  ckpt_minutes: 30
+  log_every: 10
+  eval_every: 250
+  export_dtype: bfloat16

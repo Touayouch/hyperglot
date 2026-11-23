@@ -1,0 +1,9 @@
+# Évaluation MT-Bench du drafter E4b (vocab V-MIX + mélange FR/EN), dans le même notebook que son entraînement (chemin local).
+name: e4b_eval_qwen3_4b
+target: {model_id: Qwen/Qwen3-4B, dtype: float16, fp32_lm_head: true, enable_thinking: false}
+drafters:
+  - {name: e4b_vocab_mix, type: eagle3, path: /kaggle/working/train/e4b_vocab_mix_qwen3_4b/drafter}
+datasets: [mt_bench_en, mt_bench_fr]
+k: [3, 5]
+turns: 2
+max_new_tokens: 256

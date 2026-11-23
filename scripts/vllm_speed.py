@@ -2,6 +2,8 @@
 
     python scripts/vllm_speed.py --name base
     python scripts/vllm_speed.py --name fr20k --drafter /chemin/drafter --k 3
+    # sur Kaggle, chemin relatif cherché dans les sorties de notebooks en entrée :
+    /tmp/vllm_env/bin/python scripts/vllm_speed.py --name e4 --drafter train/e4_vocab_fr20k_qwen3_4b/drafter
 
 Un appel = une configuration = un processus (vLLM libère mal la mémoire GPU entre deux LLM).
 Mesure, sur MT-Bench 1er tour (EN et FR, mêmes questions), greedy, non-thinking :
@@ -16,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import traceback
 import urllib.request
@@ -59,6 +62,16 @@ def tau_from(before: dict, after: dict) -> float | None:
     return 1.0 + accepted / drafts if drafts else None
 
 
+def resolve_drafter(path: str) -> str:
+    """Chemin local, sinon sortie d'un notebook Kaggle précédent (/kaggle/input/...), sinon dépôt Hugging Face."""
+    p = Path(path)
+    if p.exists() or p.is_absolute() or not Path("/kaggle/input").exists():
+        return path
+    hits = sorted(d for d in Path("/kaggle/input").rglob(p.name)
+                  if d.is_dir() and d.as_posix().endswith(p.as_posix()) and (d / "config.json").exists())
+    return str(hits[0]) if hits else path
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True)
@@ -68,8 +81,10 @@ def main() -> None:
     ap.add_argument("--n-per-lang", type=int, default=80)
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 8])
-    ap.add_argument("--out", default="results/phase5_speed")
+    ap.add_argument("--out", default=os.path.join(os.environ.get("EAGLE_FR_RESULTS", "results"), "phase5_speed"))
     args = ap.parse_args()
+    if args.drafter:
+        args.drafter = resolve_drafter(args.drafter)
 
     import torch
     import vllm

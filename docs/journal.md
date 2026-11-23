@@ -538,3 +538,31 @@ Différences appariées (mêmes 80 prompts, bootstrap 4 000) :
 - E3 − WhiFlash : FR +0,656, EN −0,141 (WhiFlash, non commercial, reste devant en EN).
 
 **Conclusion E3** : remplacer 5 000 exemples FR par 5 000 EN **coûte très peu en FR (−1,6 %) et rapporte beaucoup en EN (+10,7 %)**. Écart FR/EN (k = 5) : −20 % pour E3, contre −10 % pour FR-20k et −31 % pour B1. Pour un drafter « bilingue » (cas réel d'une entreprise française, avec du contenu en anglais), **le mélange est le meilleur compromis**. Pour E4 (vocab) on garde FR-20k comme référence (comparaison propre), puis on combinera vocab V-MIX + mélange pour le drafter final.
+
+## Plan validé pour le samedi 28/11 (2026-11-23)
+
+Validé par le porteur du projet. Environ 17 h de quota sur 30 h.
+
+1. **En parallèle, dès le renouvellement du quota** (2 sessions GPU) :
+   - **E4** : vocab V-MIX, 20 000 FR (seule différence avec FR-20k : le vocab). Budget d'entraînement 6,5 h, puis MT-Bench k = 3 et 5.
+   - **E4b, candidat final** : vocab V-MIX + mélange 15 000 FR / 5 000 EN (`e4b_vocab_mix_qwen3_4b.yaml`, seule différence avec E3 : le vocab). Budget 7,0 h (environ 0,9 ex/s, soit environ 6,2 h), puis MT-Bench k = 3 et 5.
+2. **Phase 5, vitesse réelle avec vLLM** (`scripts/vllm_speed.py`, environ 1 h). Lancée après 1. Mesure les tokens/s en batch 1 et 8 de Qwen3-4B seul et avec AngelSlim, FR-20k, E3, E4 et E4b (k = 3, 40 questions MT-Bench FR + 40 EN), et vérifie que les textes sont identiques à ceux de la cible seule.
+
+```bash
+chmod +x scripts/*.sh
+# 1a. E4
+TRAIN='!python -u -m eagle_fr.train.train_online --config configs/experiments/e4_vocab_fr20k_qwen3_4b.yaml --set train.time_budget_h=6.5'
+KERNEL=eagle-fr-train-e4 EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassantouayouch/eagle-fr-regen-en" \
+  scripts/kaggle_push.sh --no-tests --both "$TRAIN" --gpu0 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_fr"
+# 1b. E4b
+TRAIN='!python -u -m eagle_fr.train.train_online --config configs/experiments/e4b_vocab_mix_qwen3_4b.yaml --set train.time_budget_h=7.0'
+KERNEL=eagle-fr-train-e4b EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassantouayouch/eagle-fr-regen-en" \
+  scripts/kaggle_push.sh --no-tests --both "$TRAIN" --gpu0 "configs/experiments/e4b_eval_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e4b_eval_qwen3_4b.yaml --datasets mt_bench_fr"
+# 2. Vitesse (après 1a et 1b)
+S='!/tmp/vllm_env/bin/python scripts/vllm_speed.py --k 3 --n-per-lang 40'
+KERNEL=eagle-fr-speed EXTRA_KERNELS="hassantouayouch/eagle-fr-train-20k hassantouayouch/eagle-fr-train-e3b hassantouayouch/eagle-fr-train-e4 hassantouayouch/eagle-fr-train-e4b" \
+  scripts/kaggle_push.sh --no-tests --both '!bash scripts/kaggle_vllm_setup.sh' \
+  --gpu0 "$S --name base" "$S --name angelslim --drafter AngelSlim/Qwen3-4B_eagle3" "$S --name e3 --drafter train/e3_mix_fr15k_en5k_qwen3_4b/drafter" \
+  --gpu1 "$S --name fr20k --drafter train/e2_ft_fr20k_qwen3_4b/drafter" "$S --name e4 --drafter train/e4_vocab_fr20k_qwen3_4b/drafter" "$S --name e4b --drafter train/e4b_vocab_mix_qwen3_4b/drafter"
+```
+- Le **notebook Colab** préparé le 2026-11-23 pour la phase 5 a été retiré : Colab ne permet pas de lancer des notebooks de façon autonome. Tout reste sur Kaggle.
