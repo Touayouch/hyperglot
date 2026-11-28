@@ -624,3 +624,23 @@ Cible seule sur GPU 0 ; les drafters se répartissent entre GPU 0 et GPU 1 (deux
 - **En batch 8, AngelSlim ralentit le français** (×0,92, plus lent que sans drafter). E4b reste à ×1,45. Le gain baisse quand le serveur est chargé, comme attendu (à préciser en phase 7 : batch 32 et 64).
 - **Sorties « identiques » à la cible seule : 30/40 en FR et 32/40 en EN pour E4b, 29/40 et 33/40 pour AngelSlim.** Les écarts tombent sur les **mêmes questions et aux mêmes positions** quel que soit le drafter. Ils ne viennent donc pas du drafter, mais de l'arrondi fp16 de vLLM sur T4 : la vérification de plusieurs tokens à la fois change l'ordre des calculs, ce qui inverse des quasi-égalités de l'argmax. À documenter dans la fiche : sans perte au sens de l'algorithme, aux arrondis fp16 près.
 - **Critère de la phase 5 validé** : le drafter se charge dans vLLM (`method: eagle3`) sans conversion.
+
+## Veille : qu'est-ce qui est nouveau ? (2026-11-28, avant la publication et un éventuel article)
+
+**Travaux proches :**
+- **FR-Spec** (ACL 2025, arXiv 2502.14856) et **VocabTrim** (ICML 2025, arXiv 2506.22694) : vocab de drafter réduit aux tokens fréquents pour **gagner en vitesse** (LM head plus petite). Ces travaux ne traitent pas de l'adaptation à une langue.
+- **Ben Shoham** (arXiv 2603.05210) : compromis couverture / latence pour le vocab du drafter, orienté domaine.
+- **SpecVocab** (Findings ACL 2026, arXiv 2602.13836) : sous-vocab choisi dynamiquement à chaque pas. Il note qu'un vocab fixe réduit fait rejeter les tokens hors liste.
+- ***Speculative Decoding Across Languages / and the Curse of Multilinguality*** (arXiv 2605.30580) : traduction vers 11 langues, distillation et n-gram. Pas de travail sur le vocab.
+- ***The Disparate Impacts of Speculative Decoding*** (arXiv 2510.02128) : acceptation plus faible en japonais.
+- **vLLM, issue #50158, commentaire du 1er août 2026** : le vocab 32k d'un drafter EAGLE-3 public (Gemma-4-31B) couvre 95,7 % de l'anglais, mais seulement 40,6 % des prompts et **19,4 % des sorties en russe**. L'auteur attribue la faible acceptation à la couverture du vocab. C'est **le même diagnostic que le nôtre, constaté de façon informelle**, sans correctif.
+- **Kolibri-1 EAGLE3 drafter** (HF, josch15366) : drafter anglais/allemand, vocab 32k fixe (94,7 % des tokens générés). L'allemand reste le moins bon (accord au 1er pas 0,52). Pas de reconstruction du vocab par langue.
+
+**Ce qui reste nouveau, à notre connaissance :**
+1. La **mesure systématique** du plafond de couverture du vocab d'un drafter EAGLE-3 public dans une autre langue (FR 81,9 % contre EN 98,5 %), reliée à l'acceptation.
+2. La **greffe de vocab** sur un drafter déjà entraîné : on garde la couche et fc, on reconstruit d2t/t2d en V-MIX à partir des sorties du modèle cible, et on recopie les lignes communes de la LM head. Coût : 7 h sur T4.
+3. L'**ablation à recette égale** : vocab +16 % en FR, −1,5 % en EN. Le vocab et le mélange FR/EN s'additionnent.
+4. La **vitesse réelle avec vLLM sous charge** : un drafter anglais **ralentit** le français en batch 8 (×0,92), alors que le drafter adapté garde ×1,45.
+5. Les **ressources ouvertes** pour le français.
+
+À citer obligatoirement : FR-Spec, VocabTrim, SpecVocab, arXiv 2605.30580, et l'issue vLLM #50158 (observation antérieure du même problème en russe).
