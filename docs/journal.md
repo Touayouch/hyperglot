@@ -598,3 +598,29 @@ KERNEL=eagle-fr-speed EXTRA_KERNELS="hassantouayouch/eagle-fr-train-20k hassanto
 2. Les deux effets (vocab et mélange) **s'additionnent presque sans interférer**.
 3. **Drafter retenu pour la publication : E4b** (`e4b_vocab_mix_qwen3_4b`). Il est seulement 2,3 % sous E4 en FR, mais 10,7 % au-dessus en EN. Écart FR/EN de −6 %, contre −31 % pour B1.
 4. Reste à confirmer en **vitesse réelle** (vLLM) : notebook `eagle-fr-speed` lancé le 2026-11-28.
+
+## Phase 5 — vitesse réelle avec vLLM (2026-11-28, notebook `eagle-fr-speed`, 0,9 h de quota)
+
+Réglages :
+- vLLM 0.34.0, Tesla T4, fp16, CUDA graphs ;
+- Qwen3-4B non-thinking, greedy, k = 3 ;
+- MT-Bench 1er tour, 40 questions EN + 40 FR, 256 tokens max (`scripts/vllm_speed.py`).
+
+Cible seule sur GPU 0 ; les drafters se répartissent entre GPU 0 et GPU 1 (deux T4 identiques). Gain = tokens/s avec drafter ÷ tokens/s de la cible seule.
+
+| tokens/s (gain) | FR batch 1 | EN batch 1 | FR batch 8 | EN batch 8 |
+|---|---|---|---|---|
+| Cible seule | 19,3 | 18,9 | 154,6 | 141,4 |
+| B1 AngelSlim | 30,9 (×1,60) | 44,0 (×2,32) | 141,8 (**×0,92**) | 192,1 (×1,36) |
+| FR-20k | 44,1 (×2,29) | 48,8 (×2,57) | 201,7 (×1,31) | 211,7 (×1,50) |
+| E3 | 43,8 (×2,27) | **53,0 (×2,80)** | 200,2 (×1,30) | **232,2 (×1,64)** |
+| E4 | **50,6 (×2,62)** | 48,2 (×2,55) | **229,1 (×1,48)** | 211,8 (×1,50) |
+| **E4b (retenu)** | 49,5 (**×2,57**) | 52,1 (**×2,75**) | 224,6 (×1,45) | 228,7 (×1,62) |
+
+τ mesuré par vLLM (k = 3, 1er tour) : FR 1,43 (B1) → 2,32 (E4b), EN 2,05 → 2,45. Le classement est cohérent avec notre évaluateur.
+
+**Conclusions :**
+- **E4b génère le français 1,60 fois plus vite qu'avec AngelSlim** (49,5 contre 30,9 tok/s en batch 1), et **2,57 fois plus vite que la cible seule**. En anglais : ×2,75 contre ×2,32 pour AngelSlim.
+- **En batch 8, AngelSlim ralentit le français** (×0,92, plus lent que sans drafter). E4b reste à ×1,45. Le gain baisse quand le serveur est chargé, comme attendu (à préciser en phase 7 : batch 32 et 64).
+- **Sorties « identiques » à la cible seule : 30/40 en FR et 32/40 en EN pour E4b, 29/40 et 33/40 pour AngelSlim.** Les écarts tombent sur les **mêmes questions et aux mêmes positions** quel que soit le drafter. Ils ne viennent donc pas du drafter, mais de l'arrondi fp16 de vLLM sur T4 : la vérification de plusieurs tokens à la fois change l'ordre des calculs, ce qui inverse des quasi-égalités de l'argmax. À documenter dans la fiche : sans perte au sens de l'algorithme, aux arrondis fp16 près.
+- **Critère de la phase 5 validé** : le drafter se charge dans vLLM (`method: eagle3`) sans conversion.
