@@ -1,0 +1,17 @@
+# E5 — le drafter retenu (E4b) et les références sur les tâches françaises hors dialogue (question Q6).
+# MT-Bench FR/EN déjà fait (E0, E4). Ici : traduction EN -> FR (WMT14, 200 extraits de 3 phrases) et
+# résumé FR (OrangeSum, 200 articles tronqués à 600 mots). 1 tour, mêmes réglages qu'avant.
+# E4 et E4b sont lus dans la sortie des notebooks eagle-fr-train-e4 / -e4b (chemins relatifs cherchés dans /kaggle/input).
+name: e5_tasks_qwen3_4b
+target: {model_id: Qwen/Qwen3-4B, dtype: float16, fp32_lm_head: true, enable_thinking: false}
+drafters:
+  - {name: b1_angelslim, type: eagle3, path: AngelSlim/Qwen3-4B_eagle3}
+  - {name: b1_whiflash, type: eagle3, path: WhiFlash/Qwen3-4B-EAGLE3}  # CC BY-NC-SA : comparaison seulement
+  - {name: e4_vocab_fr20k, type: eagle3, path: e4_vocab_fr20k_qwen3_4b/drafter}
+  - {name: e4b_vocab_mix, type: eagle3, path: e4b_vocab_mix_qwen3_4b/drafter}
+datasets: [translation_en_fr, summary_fr]
+k: [3, 5]
+turns: 1
+max_new_tokens: 256
+seed: 0
+check_lossless: false
