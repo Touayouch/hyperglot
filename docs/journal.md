@@ -566,3 +566,35 @@ KERNEL=eagle-fr-speed EXTRA_KERNELS="hassantouayouch/eagle-fr-train-20k hassanto
   --gpu1 "$S --name fr20k --drafter train/e2_ft_fr20k_qwen3_4b/drafter" "$S --name e4 --drafter train/e4_vocab_fr20k_qwen3_4b/drafter" "$S --name e4b --drafter train/e4b_vocab_mix_qwen3_4b/drafter"
 ```
 - Le **notebook Colab** préparé le 2026-11-23 pour la phase 5 a été retiré : Colab ne permet pas de lancer des notebooks de façon autonome. Tout reste sur Kaggle.
+
+## E4 et E4b — vocab V-MIX (2026-11-28, notebooks `eagle-fr-train-e4` et `eagle-fr-train-e4b`, en parallèle)
+
+- **E4** (vocab V-MIX, 20 000 FR) : 1 250 pas en 342 min, `finished: true`. Validation FR finale **0,747 / 0,703 / 0,673**, contre 0,655 / 0,623 / 0,599 pour FR-20k (même validation).
+- **E4b** (vocab V-MIX, 15 000 FR + 5 000 EN) : 1 250 pas en 416 min, `finished: true`. Validation FR **0,736 / 0,692 / 0,660**, EN **0,725 / 0,682 / 0,657**, contre FR 0,648 / 0,615 / 0,591 et EN 0,729 / 0,686 / 0,662 pour E3.
+- Quota utilisé : 14,2 h pour les deux, évaluation comprise.
+
+**MT-Bench (80 prompts × 2 tours, 256 tokens, τ) :**
+
+| τ | B1 AngelSlim | WhiFlash (NC) | FR-20k | E3 | **E4** | **E4b** |
+|---|---|---|---|---|---|---|
+| FR k = 3 | 1,530 | 1,598 | 2,171 | — | **2,468** [2,392 ; 2,546] | 2,422 [2,345 ; 2,501] |
+| EN k = 3 | 2,168 | **2,625** | 2,374 | — | 2,343 [2,271 ; 2,423] | 2,521 [2,452 ; 2,597] |
+| FR k = 5 | 1,541 | 1,651 | 2,344 | 2,307 | **2,741** [2,629 ; 2,855] | 2,678 [2,567 ; 2,798] |
+| EN k = 5 | 2,247 | **3,028** | 2,609 | 2,887 | 2,571 [2,469 ; 2,687] | 2,845 [2,742 ; 2,961] |
+
+**Différences appariées (k = 5, bootstrap 4 000) :**
+- **Effet du vocab, recette identique :**
+  - E4 − FR-20k : FR **+0,397** [0,351 ; 0,443] (**+16,9 %**), EN −0,038 [−0,055 ; −0,022] (−1,5 %).
+  - E4b − E3 : FR **+0,371** [0,327 ; 0,416] (**+16,1 %**), EN −0,042 [−0,059 ; −0,026] (−1,5 %).
+  - À k = 3 : +13,7 % en FR (E4 − FR-20k).
+- **Mélange, à vocab V-MIX égal :** E4b − E4 : FR −0,063 (−2,3 %), EN **+0,274** (+10,7 %). C'est le même compromis que E3 face à FR-20k.
+- **E4b face aux drafters publics :**
+  - face à B1 : FR **+73,8 %**, EN **+26,6 %** ;
+  - face à WhiFlash : FR +62,2 %, EN −6,1 %.
+  - Toutes les différences sont significatives.
+
+**Conclusions :**
+1. **Q4 (vocab) : oui, nettement.** Remplacer le draft vocab anglais par V-MIX (couverture FR 82 % → 99 %) apporte environ +16 % de τ en FR, pour environ −1,5 % en EN. C'est le plus gros gain du projet après le fine-tuning lui-même.
+2. Les deux effets (vocab et mélange) **s'additionnent presque sans interférer**.
+3. **Drafter retenu pour la publication : E4b** (`e4b_vocab_mix_qwen3_4b`). Il est seulement 2,3 % sous E4 en FR, mais 10,7 % au-dessus en EN. Écart FR/EN de −6 %, contre −31 % pour B1.
+4. Reste à confirmer en **vitesse réelle** (vLLM) : notebook `eagle-fr-speed` lancé le 2026-11-28.

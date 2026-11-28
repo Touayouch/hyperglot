@@ -1,0 +1,72 @@
+{
+  "name": "e4b_vocab_mix_qwen3_4b",
+  "finished": true,
+  "opt_steps": 1250,
+  "total_steps": 1250,
+  "n_train": {
+    "fr": 15000,
+    "en": 5000
+  },
+  "n_val": {
+    "en": 200,
+    "fr": 200
+  },
+  "init": {
+    "init": "AngelSlim/Qwen3-4B_eagle3",
+    "vocab": "V-MIX construit sur les réponses régénérées ['qwen3_4b_fr_all', 'qwen3_4b_en'] (validation exclue)",
+    "vocab_mix_fr": 0.5,
+    "draft_vocab_size": 32000,
+    "vocab_docs": {
+      "fr": 24929,
+      "en": 9771
+    },
+    "tokens_communs_avec_ancien_vocab": 26996
+  },
+  "aux_layer_ids": [
+    2,
+    18,
+    33
+  ],
+  "val_final": {
+    "en": {
+      "loss": [
+        1.1091,
+        1.303,
+        1.4258
+      ],
+      "acc": [
+        0.7249,
+        0.6817,
+        0.6572
+      ],
+      "positions": [
+        167959,
+        167959,
+        167959
+      ]
+    },
+    "fr": {
+      "loss": [
+        1.2859,
+        1.4969,
+        1.661
+      ],
+      "acc": [
+        0.7358,
+        0.6917,
+        0.6602
+      ],
+      "positions": [
+        143416,
+        143416,
+        143416
+      ]
+    }
+  },
+  "minutes": 416.1,
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130"
+  },
+  "export": "/kaggle/working/train/e4b_vocab_mix_qwen3_4b/drafter"
+}
