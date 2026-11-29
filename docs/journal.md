@@ -644,3 +644,33 @@ Cible seule sur GPU 0 ; les drafters se répartissent entre GPU 0 et GPU 1 (deux
 5. Les **ressources ouvertes** pour le français.
 
 À citer obligatoirement : FR-Spec, VocabTrim, SpecVocab, arXiv 2605.30580, et l'issue vLLM #50158 (observation antérieure du même problème en russe).
+
+## E5 — tâches françaises hors dialogue (2026-11-28/29, notebook `eagle-fr-e5`)
+
+Le notebook est resté environ 4 h en file d'attente Kaggle (samedi après-midi), puis a tourné environ 6 h, soit environ 6 h de quota. Le résumé est beaucoup plus lent que prévu (articles longs : 30 à 60 min par mesure).
+
+Jeux d'évaluation :
+- **traduction EN → FR** : WMT14 newstest, 200 extraits de 3 phrases ;
+- **résumé FR** : OrangeSum, 200 articles tronqués à 600 mots.
+
+Réglages : 1 tour, 256 tokens. Aucune de ces deux tâches n'est vue à l'entraînement.
+
+| τ | B1 AngelSlim | WhiFlash (NC) | E4 | **E4b** |
+|---|---|---|---|---|
+| Traduction k = 3 | 1,209 | 1,298 | **1,899** | 1,841 |
+| Traduction k = 5 | 1,211 | 1,309 | **1,962** | 1,896 |
+| Résumé k = 3 | 1,415 | 1,514 | **2,248** | 2,193 |
+| Résumé k = 5 | 1,419 | 1,550 | **2,433** | 2,366 |
+
+Différences appariées (bootstrap 4 000), k = 5 :
+
+| Comparaison | Traduction | Résumé |
+|---|---|---|
+| E4b − B1 | **+0,685** [0,666 ; 0,705] (**+56,6 %**) | **+0,947** [0,917 ; 0,978] (**+66,8 %**) |
+| E4b − WhiFlash | +0,587 (+44,9 %) | +0,816 (+52,7 %) |
+| E4b − E4 | −0,066 (−3,4 %) | −0,067 (−2,7 %) |
+
+**Conclusions (Q6) :**
+- **Le gain se généralise** à des tâches françaises non vues à l'entraînement : +57 % en traduction et +67 % en résumé face à AngelSlim. Toutes les différences sont significatives.
+- Les drafters anglais n'apportent presque rien en traduction (τ ≈ 1,2), ce qui est cohérent avec arXiv 2605.30580.
+- E4b reste environ 3 % sous E4 en français, comme sur MT-Bench. C'est le prix du mélange FR/EN. **E4b reste le drafter retenu**, pour son anglais.

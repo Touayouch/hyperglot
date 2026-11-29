@@ -55,3 +55,19 @@ timestamp,experiment,target,drafter,dataset,k,turns,n_prompts,cycles,tau,ci_low,
 2026-11-28 07:53:44,e4b_eval_qwen3_4b,Qwen/Qwen3-4B,e4b_vocab_mix,mt_bench_fr,3,2,80,14800,2.4218,2.3447,2.5014,"[0.669, 0.4521, 0.3007]",cuda,float16,1292.0
 2026-11-28 08:11:10,e4b_eval_qwen3_4b,Qwen/Qwen3-4B,e4b_vocab_mix,mt_bench_en,5,2,80,11867,2.8446,2.7423,2.9607,"[0.694, 0.4721, 0.3153, 0.2168, 0.1464]",cuda,float16,1190.5
 2026-11-28 08:16:16,e4b_eval_qwen3_4b,Qwen/Qwen3-4B,e4b_vocab_mix,mt_bench_fr,5,2,80,13405,2.6783,2.5668,2.7984,"[0.6539, 0.4347, 0.2862, 0.1829, 0.1206]",cuda,float16,1351.9
+2026-11-28 20:53:15,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,b1_angelslim,translation_en_fr,3,1,200,19465,1.2094,1.2001,1.219,"[0.1585, 0.0408, 0.0101]",cuda,float16,1490.6
+2026-11-28 21:16:45,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,b1_angelslim,summary_fr,3,1,200,24368,1.4145,1.4014,1.4285,"[0.3004, 0.0919, 0.0223]",cuda,float16,2901.0
+2026-11-28 21:21:45,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,b1_angelslim,translation_en_fr,5,1,200,19454,1.211,1.2016,1.2209,"[0.1582, 0.0404, 0.01, 0.0019, 0.0006]",cuda,float16,1710.5
+2026-11-28 21:45:07,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,b1_whiflash,translation_en_fr,3,1,200,18136,1.2976,1.2857,1.3104,"[0.2066, 0.0626, 0.0284]",cuda,float16,1391.4
+2026-11-28 22:11:30,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,b1_whiflash,translation_en_fr,5,1,200,18008,1.3086,1.2954,1.3228,"[0.2037, 0.061, 0.0275, 0.0109, 0.0055]",cuda,float16,1582.5
+2026-11-28 22:20:07,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,b1_angelslim,summary_fr,5,1,200,24311,1.4186,1.405,1.4331,"[0.2995, 0.0915, 0.0222, 0.0044, 0.001]",cuda,float16,3802.1
+2026-11-28 22:28:47,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,e4_vocab_fr20k,translation_en_fr,3,1,200,12367,1.8988,1.8785,1.9197,"[0.5275, 0.2578, 0.1135]",cuda,float16,946.4
+2026-11-28 22:46:27,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,e4_vocab_fr20k,translation_en_fr,5,1,200,12029,1.9621,1.9373,1.9875,"[0.5231, 0.2543, 0.1121, 0.0501, 0.0224]",cuda,float16,1059.6
+2026-11-28 23:04:12,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,e4b_vocab_mix,translation_en_fr,3,1,200,12751,1.8411,1.8219,1.8605,"[0.5043, 0.2355, 0.1013]",cuda,float16,972.8
+2026-11-28 23:05:51,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,b1_whiflash,summary_fr,3,1,200,22831,1.5135,1.4967,1.531,"[0.315, 0.1325, 0.066]",cuda,float16,2741.1
+2026-11-28 23:22:26,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,e4b_vocab_mix,translation_en_fr,5,1,200,12444,1.8959,1.8731,1.9194,"[0.4994, 0.2322, 0.0985, 0.0459, 0.0199]",cuda,float16,1094.0
+2026-11-29 00:04:01,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,b1_whiflash,summary_fr,5,1,200,22329,1.5496,1.5294,1.5706,"[0.3102, 0.1299, 0.0641, 0.0303, 0.015]",cuda,float16,3490.3
+2026-11-29 00:35:31,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,e4_vocab_fr20k,summary_fr,3,1,200,15370,2.2476,2.2178,2.2768,"[0.6223, 0.3851, 0.2403]",cuda,float16,1887.7
+2026-11-29 01:13:25,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,e4_vocab_fr20k,summary_fr,5,1,200,14236,2.4328,2.3925,2.4742,"[0.6145, 0.3755, 0.2312, 0.1344, 0.0773]",cuda,float16,2273.5
+2026-11-29 01:45:46,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,e4b_vocab_mix,summary_fr,3,1,200,15769,2.1928,2.1628,2.2226,"[0.6041, 0.3652, 0.2235]",cuda,float16,1938.5
+2026-11-29 02:24:50,e5_tasks_qwen3_4b,Qwen/Qwen3-4B,e4b_vocab_mix,summary_fr,5,1,200,14668,2.366,2.3269,2.4052,"[0.5961, 0.355, 0.2159, 0.1269, 0.0721]",cuda,float16,2344.9
