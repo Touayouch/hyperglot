@@ -674,3 +674,17 @@ Différences appariées (bootstrap 4 000), k = 5 :
 - **Le gain se généralise** à des tâches françaises non vues à l'entraînement : +57 % en traduction et +67 % en résumé face à AngelSlim. Toutes les différences sont significatives.
 - Les drafters anglais n'apportent presque rien en traduction (τ ≈ 1,2), ce qui est cohérent avec arXiv 2605.30580.
 - E4b reste environ 3 % sous E4 en français, comme sur MT-Bench. C'est le prix du mélange FR/EN. **E4b reste le drafter retenu**, pour son anglais.
+
+## Ablation du vocab : part de FR 0,7 au lieu de 0,5 (2026-11-29, notebook `eagle-fr-abl-vocab07`)
+
+Recette identique à E4 ; seul `vocab_mix_fr` change (0,7).
+- Le budget de 6 h a arrêté l'entraînement au **pas 1 234 sur 1 250** (99 %), un peu plus lent qu'E4. Le drafter a été exporté quand même (`export_partial`). L'écart est négligeable : le taux d'apprentissage est presque nul en fin d'entraînement.
+- Quota utilisé : environ 6,3 h.
+
+| | Vocab FR 0,5 (E4) | Vocab FR 0,7 | Différence appariée |
+|---|---|---|---|
+| Validation FR (acc. 1/2/3) | 0,747 / 0,703 / 0,673 | 0,747 / 0,703 / 0,673 | — |
+| MT-Bench FR, τ k = 5 | 2,741 | 2,739 | −0,002 [−0,010 ; +0,006] |
+| MT-Bench EN, τ k = 5 | 2,571 | 2,563 | −0,007 [−0,015 ; −0,000] |
+
+**Conclusion** : au-delà de 0,5, donner plus de place au français dans le vocab n'apporte rien. La couverture FR passe seulement de 99,1 % à 99,3 %, et l'anglais perd très légèrement. **Le gain vient de la couverture, pas du réglage fin du mélange : 0,5 est confirmé.** Pour l'article, le point 0,3 (moins de FR) montrera où la couverture commence à manquer. Il est prévu après le renouvellement du quota.
