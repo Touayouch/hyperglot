@@ -18,7 +18,6 @@ tags:
 
 # EAGLE-FR — Qwen3-4B EAGLE-3 drafter (français + anglais)
 
-<!-- TODO avant publication : remplacer HF_USER/eagle-fr-qwen3-4b par l'identifiant réel du dépôt. -->
 
 **This is an EAGLE-3 draft model for [Qwen/Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B), adapted to French.** It speeds up Qwen3-4B generation in vLLM. The output is unchanged: the drafter only proposes tokens, and the target model verifies them.
 
@@ -30,7 +29,7 @@ Public EAGLE-3 drafters are trained almost only on English. On French text they 
 
 ```bash
 vllm serve Qwen/Qwen3-4B \
-  --speculative-config '{"method": "eagle3", "model": "HF_USER/eagle-fr-qwen3-4b", "num_speculative_tokens": 3}'
+  --speculative-config '{"method": "eagle3", "model": "Hassan-touayouch/eagle-fr-qwen3-4b", "num_speculative_tokens": 3}'
 ```
 
 ```python
@@ -38,7 +37,7 @@ from vllm import LLM, SamplingParams
 
 llm = LLM(
     model="Qwen/Qwen3-4B",
-    speculative_config={"method": "eagle3", "model": "HF_USER/eagle-fr-qwen3-4b", "num_speculative_tokens": 3},
+    speculative_config={"method": "eagle3", "model": "Hassan-touayouch/eagle-fr-qwen3-4b", "num_speculative_tokens": 3},
 )
 out = llm.chat([{"role": "user", "content": "Explique la photosynthèse en trois phrases."}],
                SamplingParams(temperature=0, max_tokens=256),

@@ -688,3 +688,10 @@ Recette identique à E4 ; seul `vocab_mix_fr` change (0,7).
 | MT-Bench EN, τ k = 5 | 2,571 | 2,563 | −0,007 [−0,015 ; −0,000] |
 
 **Conclusion** : au-delà de 0,5, donner plus de place au français dans le vocab n'apporte rien. La couverture FR passe seulement de 99,1 % à 99,3 %, et l'anglais perd très légèrement. **Le gain vient de la couverture, pas du réglage fin du mélange : 0,5 est confirmé.** Pour l'article, le point 0,3 (moins de FR) montrera où la couverture commence à manquer. Il est prévu après le renouvellement du quota.
+
+## Publication v0.1 sur Hugging Face, en privé (2026-12-01)
+
+- Dépôt **privé** `Hassan-touayouch/eagle-fr-qwen3-4b` : `config.json`, `model.safetensors` (drafter E4b) et `README.md` (fiche, `hf/e4b/README.md`).
+- L'envoi depuis le PC était bloqué (environ 3 Ko/s en upload, même problème que pour Kaggle en novembre). Les poids ont donc été envoyés depuis Kaggle, à partir des sorties de `eagle-fr-train-e4b`, sans GPU.
+- **Vérifié :** le SHA-256 des poids sur Hugging Face (`8ffbe63f…b3ba8`) est identique à celui du drafter testé avec vLLM.
+- Le notebook d'envoi a été supprimé. Le token utilisé doit être révoqué.
