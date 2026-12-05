@@ -18,9 +18,53 @@ def _read_jsonl(path: str | Path) -> list[dict]:
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+# MT-Bench DE : version relue à la main (VAGO solutions) + correctifs d'Aleph Alpha (script `ed` publié avec le dataset).
+MT_BENCH_DE_REPO, MT_BENCH_DE_REV = "VAGOsolutions/MT-Bench-TrueGerman", "517dd6dee7ab7fd9ec0a3f0d100711ddbe9757cf"
+MT_BENCH_DE_PATCH_REPO, MT_BENCH_DE_PATCH_REV = "Aleph-Alpha/MTBench-German", "7a8c9df74afc77866d3893f11c6aaf2c0b0fc71f"
+
+
+def apply_ed_script(lines: list[str], script: str) -> list[str]:
+    """Applique un script `ed` produit par `diff -e` (commandes a, c, d, de la fin du fichier vers le début)."""
+    out = list(lines)
+    cmds = script.splitlines()
+    i = 0
+    while i < len(cmds):
+        cmd = cmds[i].strip()
+        i += 1
+        if not cmd or cmd in ("w", "q", "wq"):
+            continue
+        op, rng = cmd[-1], cmd[:-1]
+        a, _, b = rng.partition(",")
+        start = int(a)
+        end = int(b) if b else start
+        body: list[str] = []
+        if op in "ac":
+            while cmds[i] != ".":
+                body.append(cmds[i])
+                i += 1
+            i += 1
+        if op == "a":
+            out[start:start] = body
+        elif op == "c":
+            out[start - 1:end] = body
+        elif op == "d":
+            del out[start - 1:end]
+        else:
+            raise ValueError(f"commande ed non gérée : {cmd!r}")
+    return out
+
+
 def load_mt_bench(lang: str, cache_dir: str | Path | None = None) -> list[dict]:
-    """MT-Bench EN (FastChat) ou FR (bofenghuang). Les `question_id` sont les mêmes : prompts parallèles."""
-    if lang == "fr":
+    """MT-Bench EN (FastChat), FR (bofenghuang) ou DE (VAGO + Aleph Alpha). Mêmes `question_id` : prompts parallèles."""
+    if lang == "de":
+        from huggingface_hub import hf_hub_download
+
+        base = Path(hf_hub_download(MT_BENCH_DE_REPO, "question_de.jsonl", repo_type="dataset",
+                                    revision=MT_BENCH_DE_REV)).read_text(encoding="utf-8").splitlines()
+        patch = Path(hf_hub_download(MT_BENCH_DE_PATCH_REPO, "question_de.diff.ed", repo_type="dataset",
+                                     revision=MT_BENCH_DE_PATCH_REV)).read_text(encoding="utf-8")
+        rows = [json.loads(line) for line in apply_ed_script(base, patch) if line.strip()]
+    elif lang == "fr":
         from huggingface_hub import hf_hub_download
 
         rows = _read_jsonl(hf_hub_download(MT_BENCH_FR_REPO, "question.jsonl", repo_type="dataset"))
@@ -74,6 +118,7 @@ def load_summary_fr(n: int = 200, max_words: int = 600) -> list[dict]:
 DATASETS = {
     "mt_bench_en": lambda: load_mt_bench("en"),
     "mt_bench_fr": lambda: load_mt_bench("fr"),
+    "mt_bench_de": lambda: load_mt_bench("de"),
     "translation_en_fr": load_translation_en_fr,
     "summary_fr": load_summary_fr,
 }

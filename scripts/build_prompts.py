@@ -3,6 +3,7 @@
     python scripts/build_prompts.py --config configs/data/prompts_v1.yaml --out data/prompts
 
 Écrit data/prompts/{fr,en}_v1.jsonl (hors git) et results/data/prompts_v1_stats.json (dans git).
+Allemand : --config configs/data/prompts_de_v1.yaml -> data/prompts/de_v1.jsonl.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-from eagle_fr.data.select_prompts import eval_hashes, select_en, select_fr
+from eagle_fr.data.select_prompts import eval_hashes, select_de, select_en, select_fr
 
 
 def main() -> None:
@@ -30,7 +31,9 @@ def main() -> None:
 
     banned = eval_hashes(cfg["dedupe_against"])
     stats = {"config": cfg, "n_eval_hashes": len(banned)}
-    for lang, fn in (("fr", select_fr), ("en", select_en)):
+    for lang, fn in (("fr", select_fr), ("en", select_en), ("de", select_de)):
+        if lang not in cfg:
+            continue
         rows, st = fn(cfg, banned)
         path = out / f"{lang}_{version}.jsonl"
         with path.open("w", encoding="utf-8") as f:
@@ -45,7 +48,7 @@ def main() -> None:
         stats[lang] = st
         print(f"{lang}: {len(rows)} prompts -> {path} | sha256 {sha[:12]}… : {check} | {st['par_source']}", flush=True)
 
-    sp = Path(args.stats) / f"prompts_{version}_stats.json"
+    sp = Path(args.stats) / f"{Path(args.config).stem}_stats.json"
     sp.parent.mkdir(parents=True, exist_ok=True)
     sp.write_text(json.dumps(stats, indent=2, ensure_ascii=False))
     print(f"-> {sp}")

@@ -695,3 +695,22 @@ Recette identique à E4 ; seul `vocab_mix_fr` change (0,7).
 - L'envoi depuis le PC était bloqué (environ 3 Ko/s en upload, même problème que pour Kaggle en novembre). Les poids ont donc été envoyés depuis Kaggle, à partir des sorties de `eagle-fr-train-e4b`, sans GPU.
 - **Vérifié :** le SHA-256 des poids sur Hugging Face (`8ffbe63f…b3ba8`) est identique à celui du drafter testé avec vLLM.
 - Le notebook d'envoi a été supprimé. Le token utilisé doit être révoqué.
+
+## 2e langue : prompts allemands (2026-12-05, sans GPU)
+
+**Évaluation :** MT-Bench DE = `VAGOsolutions/MT-Bench-TrueGerman` (traduction relue à la main), avec les correctifs publiés par `Aleph-Alpha/MTBench-German` (script `ed`). On obtient 80 questions × 2 tours, avec les mêmes `question_id` qu'en anglais. Les révisions sont figées. Licence non indiquée : le jeu sert seulement à l'évaluation et n'est pas redistribué (même situation que MT-Bench FR).
+
+**Prompts natifs à licence commerciale** (`configs/data/prompts_de_v1.yaml`, révisions figées) :
+
+| Source | Licence | Prompts gardés |
+|---|---|---|
+| Dolly 15k DE (Argilla), consigne + contexte | CC BY-SA 3.0 | 6 000 (plafond, sur 15 015) |
+| OASST2, messages racines DE | Apache 2.0 | 537 |
+| Aya Dataset, DE | Apache 2.0 | 196 |
+| UltraChat DE (bjoernp) | MIT | 911 |
+| **Total** | | **7 644** |
+
+- **Exclus :** ShareGPT allemand (statut flou), dérivés d'Alpaca (non commercial), jeux sans licence indiquée (mayflowergmbh, Evol-Instruct allemands, OpenSchnabeltier).
+- **Trop peu de prompts natifs, et trop de Dolly :** on complète avec environ 11 000 prompts UltraChat (MIT) **traduits en allemand par Qwen3-4B** (`scripts/translate_prompts.py`). Ils sont distincts de ceux du pool anglais. Seuls les prompts sont traduits ; les réponses seront régénérées par le target, comme pour le français.
+- Filtres de traduction : traduction non tronquée, longueur cohérente avec la source, texte bien en allemand, préambule retiré.
+- **Prochaine étape (GPU) :** traduction (environ 30 min) puis régénération des réponses DE (environ 4 à 5 h) sur Kaggle.

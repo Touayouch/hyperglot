@@ -1,0 +1,73 @@
+{
+  "config": {
+    "seed": 0,
+    "max_prompt_chars": 4000,
+    "min_prompt_chars": 10,
+    "dedupe_against": [
+      "mt_bench_en",
+      "mt_bench_fr",
+      "mt_bench_de"
+    ],
+    "de": {
+      "sources": {
+        "dolly_de": {
+          "label": "Dolly 15k (traduit, Argilla)",
+          "repo": "argilla/databricks-dolly-15k-curated-multilingual",
+          "revision": "5f466e5af11fb82ea610acc5cf983dcb3a025840",
+          "split": "de",
+          "license": "cc-by-sa-3.0",
+          "max_n": 6000
+        },
+        "oasst2_de": {
+          "label": "OpenAssistant OASST2 (DE)",
+          "repo": "OpenAssistant/oasst2",
+          "revision": "179dd21fc55192153d94adb0e0ce8f69e222bf75",
+          "split": "train",
+          "license": "apache-2.0",
+          "max_n": 1000
+        },
+        "aya_de": {
+          "label": "Aya Dataset (DE)",
+          "repo": "CohereForAI/aya_dataset",
+          "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+          "split": "train",
+          "license": "apache-2.0",
+          "max_n": 1000
+        },
+        "ultrachat_de": {
+          "label": "UltraChat DE (bjoernp)",
+          "repo": "bjoernp/ultrachat_de",
+          "revision": "167212477e9da670f24e67ab6660566744b19321",
+          "split": "train",
+          "license": "mit",
+          "max_n": 1000
+        }
+      },
+      "excluded": {
+        "FreedomIntelligence/sharegpt-deutsch": "ShareGPT : statut juridique flou",
+        "FreedomIntelligence/alpaca-gpt4-deutsch": "dérivé d'Alpaca (CC BY-NC)",
+        "mayflowergmbh/*, evol-instruct allemands": "licence non indiquée",
+        "LeoLM/OpenSchnabeltier": "licence non indiquée, sources mélangées"
+      }
+    }
+  },
+  "n_eval_hashes": 478,
+  "de": {
+    "filtres": {
+      "longueur": 134,
+      "doublon_ou_eval": 97,
+      "quota_source_atteint": 1
+    },
+    "par_source": {
+      "dolly_de": 6000,
+      "oasst2_de": 537,
+      "aya_de": 196,
+      "ultrachat_de": 911
+    },
+    "n": 7644,
+    "chars_median": 96,
+    "fichier": "data/prompts/de_v1.jsonl",
+    "sha256": "7b9ed5a94158f2ba091f638dbd487ff103f5f3e1102707722ae0429d79cff07f",
+    "verification": "pas de référence"
+  }
+}
