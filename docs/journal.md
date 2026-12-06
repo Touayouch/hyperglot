@@ -727,3 +727,15 @@ Recette identique à E4 ; seul `vocab_mix_fr` change (0,7).
   - longueur moyenne de 855 tokens (FR : 704, EN : 832).
 - Par source : Dolly 6 000, UltraChat traduit 6 356, UltraChat DE 911, OASST2 537, Aya 196.
 - **Environ 13 700 exemples DE utilisables** après filtres (boucles, mauvaise langue). Les 3 770 prompts restants ne sont pas générés : c'est assez pour un drafter DE-mix (analogue de E3 : DE + 5 000 EN), et cela économise environ 2 h de GPU.
+
+## Ablation du vocab : part de FR 0,3 (2026-12-06, notebook `eagle-fr-abl-vocab03`)
+
+Recette identique à E4 ; seul `vocab_mix_fr` change (0,3). Le notebook est resté environ 14 h en file d'attente, puis l'entraînement s'est terminé (1 250 pas sur 1 250, 305 min).
+
+| | FR 0,3 | FR 0,5 (E4) | FR 0,7 |
+|---|---|---|---|
+| Validation FR (acc. 1/2/3) | 0,746 / 0,703 / 0,673 | 0,747 / 0,703 / 0,673 | 0,747 / 0,703 / 0,673 |
+| MT-Bench FR, τ k = 5 | 2,744 (+0,003 [−0,001 ; +0,008]) | 2,741 | 2,739 (−0,002) |
+| MT-Bench EN, τ k = 5 | 2,579 (**+0,008 [+0,002 ; +0,016]**) | 2,571 | 2,563 (−0,007) |
+
+**Conclusion :** τ en français est plat entre 0,3 et 0,7. L'anglais gagne un peu quand sa part du vocab augmente. Ce qui compte, c'est d'avoir le français dans le vocab, pas le dosage exact. Le rapport (§3.4) est mis à jour : on ne dit plus que « 0,5 est confirmé », mais que la part n'est pas critique. On garde 0,5 pour les drafters publiés, car l'écart est négligeable (+0,3 %).

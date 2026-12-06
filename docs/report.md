@@ -131,16 +131,17 @@ Nous entraînons ensuite avec la même recette que sans greffe.
 
 **Ablation de la part de français dans le vocab :**
 
-| Part de FR | τ FR, k = 5 | Différence |
-|---|---|---|
-| 0,5 (E4) | 2,741 | — |
-| 0,7 | 2,739 | −0,002 [−0,010 ; +0,006] |
+| Part de FR | τ FR, k = 5 | Différence FR | τ EN, k = 5 | Différence EN |
+|---|---|---|---|---|
+| 0,3 | 2,744 | +0,003 [−0,001 ; +0,008] | 2,579 | +0,008 [+0,002 ; +0,016] |
+| 0,5 (E4) | 2,741 | — | 2,571 | — |
+| 0,7 | 2,739 | −0,002 [−0,010 ; +0,006] | 2,563 | −0,007 [−0,015 ; −0,000] |
 
 **Constats :**
 
 - Le vocab apporte environ +16 % en français, pour −1,5 % en anglais.
 - Les effets du vocab et du mélange **s'additionnent** presque sans interférer.
-- Au-delà de 50 %, ajouter du français au vocab ne change rien : la couverture passe seulement de 99,1 % à 99,3 %. **Le gain vient de la couverture, pas du réglage fin du mélange.**
+- Entre 30 % et 70 % de français, τ en français est **plat** (écarts ≤ 0,003, non significatifs). L'anglais gagne très légèrement quand on lui laisse plus de place (+0,008 à 0,3). **Le gain vient de la présence du français dans le vocab, pas du réglage fin du mélange** : le choix exact de la part n'est pas critique, et 0,3 serait aussi bon que 0,5.
 
 ### 3.6 Drafter final E4b, face aux drafters publics
 
