@@ -1,0 +1,30 @@
+{
+  "dir": "results/kaggle/regen_de_v1/regen/qwen3_4b_de",
+  "n": 14000,
+  "par_langue": {
+    "de": {
+      "n": 14000,
+      "tronquees": 2652,
+      "vides": 0,
+      "boucles": 48,
+      "tokens_reponse_moy": 854.5,
+      "tokens_reponse_med": 846.0,
+      "tokens_reponse_p90": 1536,
+      "tokens_prompt_moy": 145.2,
+      "langue_detectee": {
+        "?": 3439,
+        "en": 9012,
+        "fr": 1549
+      },
+      "mauvaise_langue": 10561,
+      "par_source": {
+        "Dolly 15k (traduit, Argilla)": 6000,
+        "Aya Dataset (DE)": 196,
+        "UltraChat DE (bjoernp)": 911,
+        "OpenAssistant OASST2 (DE)": 537,
+        "UltraChat 200k (traduit par Qwen3-4B)": 6356
+      },
+      "part_utilisable": 0.8106
+    }
+  }
+}

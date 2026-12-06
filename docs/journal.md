@@ -714,3 +714,16 @@ Recette identique à E4 ; seul `vocab_mix_fr` change (0,7).
 - **Trop peu de prompts natifs, et trop de Dolly :** on complète avec environ 11 000 prompts UltraChat (MIT) **traduits en allemand par Qwen3-4B** (`scripts/translate_prompts.py`). Ils sont distincts de ceux du pool anglais. Seuls les prompts sont traduits ; les réponses seront régénérées par le target, comme pour le français.
 - Filtres de traduction : traduction non tronquée, longueur cohérente avec la source, texte bien en allemand, préambule retiré.
 - **Prochaine étape (GPU) :** traduction (environ 30 min) puis régénération des réponses DE (environ 4 à 5 h) sur Kaggle.
+
+## 2e langue : traduction et régénération DE (2026-12-05/06, `eagle-fr-regen-de`)
+
+- **Traduction EN → DE** (Qwen3-4B, greedy, 2 GPU, environ 1 h) : 11 000 prompts UltraChat, **10 126 gardés** (92 %). Rejets : 60 tronqués, 487 de longueur incohérente, 327 pas en allemand.
+- **Pool DE :** 7 644 prompts natifs + 10 126 traduits = 17 770 prompts.
+- **Régénération** (Qwen3-4B, non-thinking, max 1 536 tokens, 2 GPU) : 14 shards sur 18 faits avant la fin du budget (7,8 h et 8,4 h), soit **14 000 réponses DE**. Débit de 185 à 240 tok/s par GPU. Sortie `regen/qwen3_4b_de`, archivée localement dans `results/kaggle/regen_de_v1`.
+- **QC** (`results/data/qc_qwen3_4b_de.json`, plus un contrôle de langue par mots-outils allemands, car `guess_lang` ne connaît que FR/EN) :
+  - 0 vide, 48 boucles (0,3 %) ;
+  - **97,8 % des réponses en allemand** (environ 80 en anglais, 10 en français, 150 indéterminées, surtout des réponses très courtes) ;
+  - **2 652 tronquées (19 %, gardées**, même décision que pour FR/EN). Le taux est de 32 % sur les prompts UltraChat traduits (demandes longues), contre 5 % sur Dolly ;
+  - longueur moyenne de 855 tokens (FR : 704, EN : 832).
+- Par source : Dolly 6 000, UltraChat traduit 6 356, UltraChat DE 911, OASST2 537, Aya 196.
+- **Environ 13 700 exemples DE utilisables** après filtres (boucles, mauvaise langue). Les 3 770 prompts restants ne sont pas générés : c'est assez pour un drafter DE-mix (analogue de E3 : DE + 5 000 EN), et cela économise environ 2 h de GPU.
