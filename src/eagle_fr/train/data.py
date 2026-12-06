@@ -57,7 +57,8 @@ def keep_row(row: dict, filters: dict) -> bool:
     """Filtres qualité (journal 2026-11-20) : réponse dans la bonne langue, pas de boucle de génération."""
     from eagle_fr.data.quality import guess_lang, has_loop
 
-    if filters.get("wrong_lang", True) and guess_lang(row.get("response", "")) not in (row["lang"], "?"):
+    langs = ("fr", "en") if row["lang"] in ("fr", "en") else ("fr", "en", row["lang"])
+    if filters.get("wrong_lang", True) and guess_lang(row.get("response", ""), langs) not in (row["lang"], "?"):
         return False
     if filters.get("loops", True) and has_loop(row["response_token_ids"]):
         return False

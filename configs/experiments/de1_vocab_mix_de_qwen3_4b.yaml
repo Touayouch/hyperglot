@@ -1,0 +1,38 @@
+# DE1 — 2e langue : recette E4b (mélange + vocab V-MIX), avec l'allemand à la place du français.
+# 13 500 DE (réponses régénérées, notebook eagle-fr-regen-de) + 5 000 EN (eagle-fr-regen-en), 1 époque.
+# Draft vocab V-MIX DE/EN (part DE 0,5). Validation : 200 DE + 200 EN. Question : la méthode se transfère-t-elle ?
+name: de1_vocab_mix_de_qwen3_4b
+seed: 0
+out_dir: /kaggle/working/train/de1_vocab_mix_de_qwen3_4b
+target:
+  model_id: Qwen/Qwen3-4B
+  dtype: float16
+  device: cuda:0
+  aux_layer_ids: null
+drafter:
+  init: AngelSlim/Qwen3-4B_eagle3
+  vocab: rebuild
+  vocab_lang: de
+  vocab_mix_fr: 0.5          # part de la langue `vocab_lang` (ici DE)
+  vocab_sources: [qwen3_4b_de, qwen3_4b_en]
+  device: cuda:1
+data:
+  regen: [qwen3_4b_de, qwen3_4b_en]
+  n_de: 13500                # 13 861 réponses DE utilisables après filtres (journal 2026-12-06)
+  n_en: 5000
+  val_per_lang: 200
+  max_len: 2048
+  filters: {wrong_lang: true, loops: true}
+train:
+  epochs: 1
+  lr: 6.0e-5
+  warmup_steps: 30
+  grad_accum: 16
+  ttt_steps: 3
+  step_decay: 0.9
+  grad_clip: 0.5
+  fp16: true
+  ckpt_minutes: 30
+  log_every: 10
+  eval_every: 250
+  export_dtype: bfloat16

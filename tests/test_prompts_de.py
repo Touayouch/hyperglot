@@ -37,3 +37,37 @@ def test_clean_translation_and_language_check():
     assert tp.looks_german("Wie kann ich die Leistung meines Modells verbessern, ohne mehr Daten zu sammeln?")
     assert not tp.looks_german("How can I improve the performance of my model without collecting more data?")
     assert tp.looks_german("Was ist das?")
+
+
+def test_guess_lang_de_and_fr_en_unchanged():
+    from eagle_fr.data.quality import guess_lang
+
+    de = "Die Katze ist nicht auf dem Tisch, und sie wird auch nicht mit den Kindern spielen."
+    fr = "Le chat est sur la table et il ne veut pas jouer avec les enfants dans le jardin."
+    en = "The cat is on the table and it does not want to play with the children in the garden."
+    assert guess_lang(de, ("fr", "en", "de")) == "de"
+    assert guess_lang(fr, ("fr", "en", "de")) == "fr"
+    assert guess_lang(en, ("fr", "en", "de")) == "en"
+    assert guess_lang(fr) == "fr" and guess_lang(en) == "en"   # défaut FR/EN inchangé
+    assert guess_lang("Ja.", ("fr", "en", "de")) == "?"
+
+
+def test_keep_row_de():
+    from eagle_fr.train.data import keep_row
+
+    ids = list(range(50))
+    row = {"lang": "de", "response": "Die Antwort ist nicht einfach, aber sie wird mit der Zeit klar.",
+           "response_token_ids": ids}
+    assert keep_row(row, {"wrong_lang": True, "loops": True})
+    row_en = dict(row, response="The answer is not simple, but it will become clear with time and patience.")
+    assert not keep_row(row_en, {"wrong_lang": True, "loops": True})
+
+
+def test_vocab_lang_de():
+    from eagle_fr.train.data import Example
+    from eagle_fr.train.train_online import build_vocab_ids
+
+    train = [Example(id="d", lang="de", ids=[0, 1, 1, 1, 2], loss_start=1),
+             Example(id="e", lang="en", ids=[0, 3, 3, 4], loss_start=1)]
+    ids, info = build_vocab_ids({"vocab_lang": "de", "vocab_mix_fr": 1.0}, {}, train, {}, 6, 2, eos_ids=[])
+    assert ids.tolist() == [1, 2] and info["vocab_lang"] == "de" and info["vocab_docs"] == {"de": 1, "en": 1}

@@ -8,16 +8,24 @@ FR_WORDS = set("le la les des une est et que qui dans pour pas sur avec ce cette
                "en par plus mais ou être fait peut comme".split())
 EN_WORDS = set("the and is are of to in that for with this it on be as you your can by an or from at not "
                "which have will was".split())
+DE_WORDS = set("der die das und ist nicht ein eine einen zu mit sich auf für von den dem des im es wird werden "
+               "sind auch oder wie bei kann diese sie wir ich".split())
+_WORDS = {"fr": FR_WORDS, "en": EN_WORDS, "de": DE_WORDS}
 
 
-def guess_lang(text: str) -> str:
-    """'fr', 'en' ou '?' (trop peu de mots-outils), d'après les 400 premiers mots."""
-    words = re.findall(r"[a-zàâçéèêëîïôûùüÿœ']+", text.lower())[:400]
-    fr = sum(w in FR_WORDS for w in words)
-    en = sum(w in EN_WORDS for w in words)
-    if fr + en < 5:
+def guess_lang(text: str, langs: tuple[str, ...] = ("fr", "en")) -> str:
+    """Langue la plus probable parmi `langs`, ou '?' (trop peu de mots-outils), d'après les 400 premiers mots.
+
+    Par défaut FR/EN seulement : le résultat est alors identique à la version d'origine (filtres des runs FR/EN).
+    """
+    pattern = r"[a-zàâçéèêëîïôûùüÿœ']+" if "de" not in langs else r"[a-zàâçéèêëîïôûùüÿœäöß']+"
+    words = re.findall(pattern, text.lower())[:400]
+    counts = {lang: sum(w in _WORDS[lang] for w in words) for lang in langs}
+    if sum(counts.values()) < 5:
         return "?"
-    return "fr" if fr > en else "en"
+    if langs == ("fr", "en"):
+        return "fr" if counts["fr"] > counts["en"] else "en"
+    return max(langs, key=lambda lang: counts[lang])
 
 
 def has_loop(ids: list[int], n: int = 20, min_repeats: int = 4) -> bool:

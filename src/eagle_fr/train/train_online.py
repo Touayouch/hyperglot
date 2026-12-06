@@ -35,6 +35,9 @@ from eagle_fr.train.data import Example, keep_row, load_regen, make_splits
 from eagle_fr.vocab.build_vocab import count_tokens, mix_weights, top_k_vocab
 
 
+
+LANGS = ("fr", "en", "de")  # langues des données régénérées (clés n_fr, n_en, n_de de la config)
+
 # --------------------------------------------------------------------------- target
 
 
@@ -129,24 +132,29 @@ def build_vocab_ids(dcfg: dict, data_cfg: dict, train: list[Example], val: dict[
                     vocab_size: int, k: int, eos_ids: list[int]) -> tuple[np.ndarray, dict]:
     """Draft vocab V-MIX : top-k des fréquences FR et EN mélangées (poids `vocab_mix_fr`), tokens de fin inclus.
 
+    `drafter.vocab_lang` (défaut "fr") choisit la langue mélangée à l'anglais, ex. "de" : le poids
+    `vocab_mix_fr` s'applique alors à cette langue.
+
     Par défaut, compté sur les réponses d'entraînement. Avec `drafter.vocab_sources` (dossiers de shards), compté
     sur toutes ces réponses régénérées (filtrées, validation exclue) : utile quand on entraîne en FR seul mais
     qu'on veut un vocab qui couvre aussi l'anglais.
     """
+    main = dcfg.get("vocab_lang", "fr")
     src = dcfg.get("vocab_sources")
     if src:
         val_ids = {e.id for v in val.values() for e in v}
         filters = data_cfg.get("filters") or {}
         rows = [r for r in load_regen(src) if r["id"] not in val_ids and (not filters or keep_row(r, filters))]
-        seqs = {lang: [r["response_token_ids"] for r in rows if r["lang"] == lang] for lang in ("fr", "en")}
+        seqs = {lang: [r["response_token_ids"] for r in rows if r["lang"] == lang] for lang in (main, "en")}
         origin = f"réponses régénérées {list(src)} (validation exclue)"
     else:
-        seqs = {lang: [e.ids[e.loss_start:] for e in train if e.lang == lang] for lang in ("fr", "en")}
+        seqs = {lang: [e.ids[e.loss_start:] for e in train if e.lang == lang] for lang in (main, "en")}
         origin = "réponses d'entraînement"
     counts = {lang: count_tokens(s, vocab_size) for lang, s in seqs.items()}
     w_fr = float(dcfg.get("vocab_mix_fr", 0.5))
-    ids = top_k_vocab(mix_weights(counts["en"], counts["fr"], w_fr), k, always_include=eos_ids)
-    return ids, {"vocab": f"V-MIX construit sur les {origin}", "vocab_mix_fr": w_fr, "draft_vocab_size": k,
+    ids = top_k_vocab(mix_weights(counts["en"], counts[main], w_fr), k, always_include=eos_ids)
+    extra = {} if main == "fr" else {"vocab_lang": main}
+    return ids, {"vocab": f"V-MIX construit sur les {origin}", "vocab_mix_fr": w_fr, **extra, "draft_vocab_size": k,
                  "vocab_docs": {lang: len(s) for lang, s in seqs.items()}}
 
 
@@ -248,7 +256,7 @@ def train(cfg: dict) -> dict:
 
     # Données.
     rows = load_regen(data_cfg["regen"])
-    train_set, val = make_splits(rows, {"fr": int(data_cfg.get("n_fr", 0)), "en": int(data_cfg.get("n_en", 0))},
+    train_set, val = make_splits(rows, {lang: int(data_cfg.get(f"n_{lang}", 0)) for lang in LANGS},
                                  int(data_cfg.get("val_per_lang", 200)), int(data_cfg.get("max_len", 2048)), seed,
                                  filters=data_cfg.get("filters"), max_source_share=data_cfg.get("max_source_share"))
     del rows
@@ -373,7 +381,8 @@ def train(cfg: dict) -> dict:
     done = epoch >= epochs
     summary = {
         "name": cfg.get("name"), "finished": done, "opt_steps": opt_step, "total_steps": total_steps,
-        "n_train": {lang: sum(e.lang == lang for e in train_set) for lang in ("fr", "en")},
+        "n_train": {lang: sum(e.lang == lang for e in train_set) for lang in LANGS
+                    if lang in ("fr", "en") or data_cfg.get(f"n_{lang}")},
         "n_val": {k: len(v) for k, v in val.items()}, "init": init_info, "aux_layer_ids": aux_ids,
         "val_final": final, "minutes": round((time.time() - t_start) / 60, 1),
         "versions": {"python": platform.python_version(), "torch": torch.__version__},

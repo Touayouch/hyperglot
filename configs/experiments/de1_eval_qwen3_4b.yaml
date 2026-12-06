@@ -1,0 +1,11 @@
+# Évaluation MT-Bench DE/EN : drafter DE1 (local), E4b (drafter FR publié, sortie de eagle-fr-train-e4b) et AngelSlim.
+name: de1_eval_qwen3_4b
+target: {model_id: Qwen/Qwen3-4B, dtype: float16, fp32_lm_head: true, enable_thinking: false}
+drafters:
+  - {name: de1_vocab_mix_de, type: eagle3, path: /kaggle/working/train/de1_vocab_mix_de_qwen3_4b/drafter}
+  - {name: e4b_vocab_mix, type: eagle3, path: e4b_vocab_mix_qwen3_4b/drafter}
+  - {name: b1_angelslim, type: eagle3, path: AngelSlim/Qwen3-4B_eagle3}
+datasets: [mt_bench_de, mt_bench_en]
+k: [5]
+turns: 2
+max_new_tokens: 256
