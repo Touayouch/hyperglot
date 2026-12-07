@@ -7,8 +7,8 @@ out_dir: /kaggle/working/train/q0_ministral
 target:
   model_id: mistralai/Ministral-3-8B-Instruct-2512-BF16
   dtype: float16
-  device_map: auto
-  max_memory: {0: 13GiB, 1: 9GiB}   # 4 Gio sur le GPU 1 : poids déchargés sur disque (Q0 v1)
+  device_map: sequential           # remplit le GPU 0 d'abord ("auto" équilibre : 8,6 Go par GPU, Q0 v2)
+  max_memory: {0: 13500MiB, 1: 14GiB}   # v1 : 4 Gio sur le GPU 1 -> poids sur disque ; v2 : Adam OOM sur le GPU 1
   aux_layer_ids: null
 drafter:
   init: scratch

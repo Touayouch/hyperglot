@@ -20,7 +20,7 @@ if [ -z "${SKIP_BASE:-}" ]; then
   $S --name ministral_base > $W/log_q0_base.txt 2>&1; grep -h "=> \|Error" $W/log_q0_base.txt | tail -n 6
 fi
 # Avec drafter (428M) : 0,85 de la mémoire ne laissait plus de place au cache KV (Q0 v1).
-$S --name ministral_economize --drafter $W/drafters/economize_ministral --gpu-mem 0.93 --max-model-len 3072   > $W/log_q0_eco.txt 2>&1
+[ -z "${SKIP_ECO:-}" ] && $S --name ministral_economize --drafter $W/drafters/economize_ministral --gpu-mem 0.93 --max-model-len 3072   > $W/log_q0_eco.txt 2>&1
 grep -h "=> \|Error" $W/log_q0_eco.txt | tail -n 6
 
 python scripts/make_rag_demo.py --out $W/rag > /dev/null && \
@@ -35,7 +35,8 @@ for r in rows[:2]:
     print("=> exemple :", r["response"][:300].replace("\n", " "))
 PY
 
-for width in 14336 6144; do
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+for width in ${WIDTHS:-14336 6144}; do
   nvidia-smi --query-gpu=index,memory.used --format=csv,noheader -l 10 > $W/mem_q0_$width.txt &
   SMI=$!
   python -u -m eagle_fr.train.train_online --config configs/experiments/q0_ministral_train.yaml \
