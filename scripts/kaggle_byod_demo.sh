@@ -20,9 +20,15 @@ done
 wait
 grep -h "=> shard" "$W"/log_byod_regen_*.txt | sed 's/^/=> regen : /'
 
-E4B=$(find /kaggle/input -type d -path "*e4b_vocab_mix_qwen3_4b/drafter" | head -n 1)
-[ -n "$E4B" ] || { echo "=> Error : drafter E4b introuvable"; exit 1; }
-python -m eagle_fr.cli config --dir "$D" --target $TARGET --init "$E4B" --keep-vocab \
+# Drafter de départ : INIT=e4b (sortie du notebook eagle-fr-train-e4b montée en entrée, vocab gardé) ou, par défaut,
+# le drafter public AngelSlim avec un vocab reconstruit sur les réponses du domaine (entreprise sans EAGLE-FR).
+if [ "${INIT:-angelslim}" = e4b ]; then
+  START=$(find /kaggle/input -type d -path "*e4b_vocab_mix_qwen3_4b/drafter" | head -n 1); VOCAB=--keep-vocab
+  [ -n "$START" ] || { echo "=> Error : drafter E4b introuvable"; exit 1; }
+else
+  START=AngelSlim/Qwen3-4B_eagle3; VOCAB=
+fi
+python -m eagle_fr.cli config --dir "$D" --target $TARGET --init "$START" $VOCAB \
   --devices cuda:0 cuda:1 --time-budget-h "$BUDGET_H" || exit 1
 python -u -m eagle_fr.cli train --dir "$D" 2>&1 | grep -E "=> |Error|Traceback" | tail -n 20
 
