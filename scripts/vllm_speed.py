@@ -89,6 +89,8 @@ def main() -> None:
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 8])
     ap.add_argument("--langs", nargs="+", default=["en", "fr"], choices=["en", "fr", "de"])
+    ap.add_argument("--tp", type=int, default=1, help="tensor parallel (ex. 2 pour un 8B sur 2 x T4)")
+    ap.add_argument("--max-model-len", type=int, default=4096)
     ap.add_argument("--out", default=os.path.join(os.environ.get("EAGLE_FR_RESULTS", "results"), "phase5_speed"))
     args = ap.parse_args()
     if args.drafter:
@@ -105,7 +107,8 @@ def main() -> None:
         "vllm": vllm.__version__, "torch": torch.__version__, "gpu": torch.cuda.get_device_name(0),
         "max_new_tokens": args.max_new_tokens, "runs": {},
     }
-    kw = dict(model=args.target, dtype="float16", max_model_len=4096, gpu_memory_utilization=0.85,
+    kw = dict(model=args.target, dtype="float16", max_model_len=args.max_model_len, gpu_memory_utilization=0.85,
+              tensor_parallel_size=args.tp,
               disable_log_stats=False, seed=0)
     if args.drafter:
         kw["speculative_config"] = {"method": "eagle3", "model": args.drafter, "num_speculative_tokens": args.k}

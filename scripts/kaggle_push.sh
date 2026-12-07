@@ -32,8 +32,9 @@ fi
 COMMIT="$(git rev-parse --short HEAD)"
 
 # 1) Code -> dataset privé (contenu du dernier commit uniquement : pas de secrets, pas de .venv).
+#    Sans results/ (plusieurs dizaines de Mo de sorties d'évaluation, inutiles sur Kaggle ; upload très lent).
 mkdir -p "$WORK/ds"
-git archive --format=tar --prefix=eagle-fr/ HEAD | tar -x -C "$WORK/ds"
+git archive --format=tar --prefix=eagle-fr/ HEAD -- . ':(exclude)results' | tar -x -C "$WORK/ds"
 cat > "$WORK/ds/dataset-metadata.json" <<EOF
 {"title": "eagle-fr-code", "id": "$DS_ID", "licenses": [{"name": "apache-2.0"}]}
 EOF

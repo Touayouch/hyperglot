@@ -252,7 +252,8 @@ def train(cfg: dict) -> dict:
     # Target (gelé).
     t_dtype = getattr(torch, tcfg.get("dtype", "float16" if cuda else "float32"))
     target = load_target_model(tcfg["model_id"], t_dtype, tcfg.get("device", "cuda:0" if cuda else "cpu"),
-                               tcfg.get("revision"), device_map=tcfg.get("device_map"))
+                               tcfg.get("revision"), device_map=tcfg.get("device_map"),
+                               max_memory=tcfg.get("max_memory"))
     n_layers = text_config(target.config).num_hidden_layers
     aux_ids = list(tcfg.get("aux_layer_ids") or default_aux_layer_ids(n_layers))
 

@@ -12,7 +12,8 @@ def text_config(config):
     return config.get_text_config() if hasattr(config, "get_text_config") else config
 
 
-def load_target_model(model_id: str, dtype: torch.dtype, device: str = "cuda", revision: str | None = None, device_map=None):
+def load_target_model(model_id: str, dtype: torch.dtype, device: str = "cuda", revision: str | None = None, device_map=None,
+                      max_memory: dict | None = None):
     """Charge le target. `device_map="auto"` répartit un gros modèle sur plusieurs GPU (ex. 8B sur 2 × T4).
 
     Les modèles texte passent par AutoModelForCausalLM ; les modèles multimodaux (Mistral3ForConditionalGeneration…)
@@ -24,6 +25,8 @@ def load_target_model(model_id: str, dtype: torch.dtype, device: str = "cuda", r
     kwargs = {"revision": revision, "dtype": dtype}
     if device_map is not None:
         kwargs["device_map"] = device_map
+        if max_memory:  # ex. {0: "14GiB", 1: "5GiB"} : laisser de la place au drafter sur le GPU 1
+            kwargs["max_memory"] = {int(k) if str(k).isdigit() else k: v for k, v in max_memory.items()}
     try:
         model = AutoModelForCausalLM.from_pretrained(model_id, config=cfg, **kwargs)
     except ValueError:
