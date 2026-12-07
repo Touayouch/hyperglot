@@ -8,7 +8,7 @@ target:
   model_id: mistralai/Ministral-3-8B-Instruct-2512-BF16
   dtype: float16
   device_map: auto
-  max_memory: {0: 14GiB, 1: 4GiB}
+  max_memory: {0: 13GiB, 1: 9GiB}   # 4 Gio sur le GPU 1 : poids déchargés sur disque (Q0 v1)
   aux_layer_ids: null
 drafter:
   init: scratch

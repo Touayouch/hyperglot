@@ -16,8 +16,11 @@ python scripts/convert_economize.py --repo flaitenberger/economize-eagle3-Minist
   --out $W/drafters/economize_ministral || echo "=> Error : conversion"
 
 S="$VPY scripts/vllm_speed.py --target $M --tp 2 --k 3 --n-per-lang 20 --langs fr en --out $R"
-$S --name ministral_base > $W/log_q0_base.txt 2>&1; grep -h "=> \|Error" $W/log_q0_base.txt | tail -n 6
-$S --name ministral_economize --drafter $W/drafters/economize_ministral > $W/log_q0_eco.txt 2>&1
+if [ -z "${SKIP_BASE:-}" ]; then
+  $S --name ministral_base > $W/log_q0_base.txt 2>&1; grep -h "=> \|Error" $W/log_q0_base.txt | tail -n 6
+fi
+# Avec drafter (428M) : 0,85 de la mémoire ne laissait plus de place au cache KV (Q0 v1).
+$S --name ministral_economize --drafter $W/drafters/economize_ministral --gpu-mem 0.93 --max-model-len 3072   > $W/log_q0_eco.txt 2>&1
 grep -h "=> \|Error" $W/log_q0_eco.txt | tail -n 6
 
 python scripts/make_rag_demo.py --out $W/rag > /dev/null && \
