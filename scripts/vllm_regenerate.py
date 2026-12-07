@@ -43,6 +43,7 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int, default=1536)
     ap.add_argument("--max-model-len", type=int, default=4096)
     ap.add_argument("--limit", type=int, help="nb max de prompts PAR fichier d'entrée (petit run de test)")
+    ap.add_argument("--limits", type=int, nargs="+", help="nb max de prompts pour CHAQUE fichier d'entrée, dans l'ordre")
     ap.add_argument("--tp", type=int, default=1)
     ap.add_argument("--enable-thinking", action="store_true")
     ap.add_argument("--time-budget-h", type=float, default=9.5,
@@ -71,7 +72,10 @@ def main() -> None:
                 n_copied += 1
         print(f"reprise depuis {src} : {n_copied} shards recopiés", flush=True)
     rows: list[dict] = []
-    for name in args.inputs:
+    limits = args.limits or [args.limit] * len(args.inputs)
+    if len(limits) != len(args.inputs):
+        raise SystemExit("--limits : une valeur par fichier d'entrée")
+    for name, lim in zip(args.inputs, limits):
         path = find_input(name)
         if path.suffix == ".gz":  # prompts compressés (upload plus rapide)
             import gzip
@@ -79,7 +83,7 @@ def main() -> None:
             lines = gzip.open(path, "rt", encoding="utf-8").read().splitlines()
         else:
             lines = path.read_text(encoding="utf-8").splitlines()
-        rows += [json.loads(l) for l in lines[: args.limit or None] if l.strip()]
+        rows += [json.loads(l) for l in lines[: lim or None] if l.strip()]
     shards = [rows[i : i + args.shard_size] for i in range(0, len(rows), args.shard_size)]
     mine = [(j, s) for j, s in enumerate(shards) if j % args.nparts == args.part]
     todo = [(j, s) for j, s in mine if not (out / f"shard_{j:05d}.jsonl").exists()]
@@ -88,7 +92,7 @@ def main() -> None:
 
     meta = {"model": args.model, "vllm": vllm.__version__, "torch": torch.__version__, "dtype": "float16",
             "temperature": 0.0, "max_tokens": args.max_tokens, "enable_thinking": args.enable_thinking,
-            "inputs": args.inputs, "shard_size": args.shard_size, "limit": args.limit}
+            "inputs": args.inputs, "shard_size": args.shard_size, "limit": args.limit, "limits": args.limits}
     (out / f"meta_part{args.part}.json").write_text(json.dumps(meta, indent=2))
     if not todo:
         return

@@ -1,0 +1,17 @@
+# Q0b Ministral : notre évaluateur (HF) sur le drafter economize converti. Doit retrouver le τ mesuré par vLLM
+# (Q0 v2, k = 3 : FR 1,18, EN 1,63), ce qui valide la RoPE yarn du drafter et le chargement de Ministral.
+name: q0b_ministral_eval
+target:
+  model_id: mistralai/Ministral-3-8B-Instruct-2512-BF16
+  dtype: float16
+  device_map: sequential
+  max_memory: {0: 13500MiB, 1: 14GiB}
+  fp32_lm_head: false      # lm_head 131k x 4096 : la copie fp32 (2 Go) ne tient pas à côté du target
+  enable_thinking: false
+drafters:
+  - {name: b1_economize, type: eagle3, path: /kaggle/working/drafters/economize_ministral, device: "cuda:1"}
+datasets: [mt_bench_fr, mt_bench_en]
+k: [3]
+turns: 1
+max_new_tokens: 256
+limit: 20

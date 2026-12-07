@@ -107,11 +107,48 @@ class RMSNorm(nn.Module):
         return self.weight * x.to(dtype)
 
 
-def _rope(positions: torch.Tensor, head_dim: int, theta: float, dtype: torch.dtype) -> tuple[torch.Tensor, torch.Tensor]:
-    inv_freq = 1.0 / (theta ** (torch.arange(0, head_dim, 2, device=positions.device, dtype=torch.float32) / head_dim))
-    freqs = positions.float()[:, None] * inv_freq[None, :]
+def rope_inv_freq(head_dim: int, theta: float, scaling: dict | None = None) -> tuple[torch.Tensor, float]:
+    """Fréquences RoPE et facteur d'attention. `scaling` = `rope_scaling` HF ; seul « yarn » est géré
+    (Ministral 3 : un drafter qui reprend la table rotary du target doit utiliser la même), même formule que
+    transformers / vLLM."""
+    base = theta ** (torch.arange(0, head_dim, 2, dtype=torch.float32) / head_dim)
+    rtype = (scaling or {}).get("rope_type", (scaling or {}).get("type", "default"))
+    if rtype == "default":
+        return 1.0 / base, 1.0
+    if rtype != "yarn":
+        raise NotImplementedError(f"rope_scaling {rtype!r} non géré")
+    factor = float(scaling["factor"])
+    orig = int(scaling.get("original_max_position_embeddings") or 4096)
+    beta_fast, beta_slow = float(scaling.get("beta_fast") or 32), float(scaling.get("beta_slow") or 1)
+
+    def get_mscale(scale: float, m: float = 1.0) -> float:
+        return 1.0 if scale <= 1 else 0.1 * m * math.log(scale) + 1.0
+
+    m, m_all = scaling.get("mscale"), scaling.get("mscale_all_dim")
+    attn = get_mscale(factor, m) / get_mscale(factor, m_all) if m and m_all else \
+        float(scaling.get("attention_factor") or get_mscale(factor))
+
+    def corr_dim(n_rot: float) -> float:
+        return (head_dim * math.log(orig / (n_rot * 2 * math.pi))) / (2 * math.log(theta))
+
+    low, high = corr_dim(beta_fast), corr_dim(beta_slow)
+    if scaling.get("truncate", True):
+        low, high = math.floor(low), math.ceil(high)
+    low, high = max(low, 0), min(high, head_dim - 1)
+    if low == high:
+        high += 0.001
+    ramp = ((torch.arange(head_dim // 2, dtype=torch.float32) - low) / (high - low)).clamp(0, 1)
+    extrapolation = 1 - ramp  # 1 : fréquence d'origine (hautes fréquences), 0 : interpolée par `factor`
+    inv_freq = (1.0 / (factor * base)) * (1 - extrapolation) + (1.0 / base) * extrapolation
+    return inv_freq, attn
+
+
+def _rope(positions: torch.Tensor, head_dim: int, theta: float, dtype: torch.dtype,
+          scaling: dict | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+    inv_freq, attn = rope_inv_freq(head_dim, theta, scaling)
+    freqs = positions.float()[:, None] * inv_freq.to(positions.device)[None, :]
     emb = torch.cat((freqs, freqs), dim=-1)
-    return emb.cos().to(dtype), emb.sin().to(dtype)
+    return (emb.cos() * attn).to(dtype), (emb.sin() * attn).to(dtype)
 
 
 def _rotate_half(x: torch.Tensor) -> torch.Tensor:
@@ -136,7 +173,7 @@ class Eagle3Attention(nn.Module):
         q = self.q_proj(x).view(b, t, cfg.num_attention_heads, cfg.head_dim).transpose(1, 2)
         k = self.k_proj(x).view(b, t, cfg.num_key_value_heads, cfg.head_dim).transpose(1, 2)
         v = self.v_proj(x).view(b, t, cfg.num_key_value_heads, cfg.head_dim).transpose(1, 2)
-        cos, sin = _rope(positions, cfg.head_dim, cfg.rope_theta, q.dtype)
+        cos, sin = _rope(positions, cfg.head_dim, cfg.rope_theta, q.dtype, cfg.extra.get("rope_scaling"))
         q = q * cos + _rotate_half(q) * sin
         k = k * cos + _rotate_half(k) * sin
         rep = cfg.num_attention_heads // cfg.num_key_value_heads

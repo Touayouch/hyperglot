@@ -94,3 +94,19 @@ def test_rebuild_vocab_from_public_drafter(setup, tiny_model):
     assert torch.allclose(head.fc.weight, old.fc.weight)  # couche entraînée conservée
     s = train({**cfg, "train": {**cfg["train"], "max_steps": 3}})
     assert s["opt_steps"] == 3 and (setup / "run3" / "drafter").exists()
+
+
+def test_freeze_keeps_frozen_weights(setup):
+    """drafter.freeze : les paramètres gelés ne bougent pas, les autres s'entraînent ; l'export contient tout."""
+    src = setup / "run1" / "drafter"
+    if not src.exists():
+        train(make_cfg(setup, setup / "run1"))
+    old = load_eagle3(src)
+    cfg = make_cfg(setup, setup / "run_freeze", max_steps=3)
+    cfg["drafter"] = {"init": str(src), "device": "cpu", "freeze": ["midlayer.mlp"]}
+    s = train(cfg)
+    new = load_eagle3(setup / "run_freeze" / "drafter")
+    assert s["init"]["geles"]["parametres"] == sum(p.numel() for p in old.midlayer.mlp.parameters())
+    for (n, a), b in zip(old.midlayer.mlp.state_dict().items(), new.midlayer.mlp.state_dict().values()):
+        assert torch.allclose(a.float(), b.float(), atol=1e-2), n  # export bf16
+    assert not torch.allclose(old.fc.weight.float(), new.fc.weight.float())

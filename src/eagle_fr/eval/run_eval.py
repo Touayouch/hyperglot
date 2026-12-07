@@ -60,7 +60,8 @@ def build_drafter(spec: dict, target: Target, dtype: torch.dtype) -> Drafter:
     if kind == "ngram":
         return NgramDrafter(max_n=spec.get("max_n", 4), min_n=spec.get("min_n", 1))
     if kind == "eagle3":
-        head = load_eagle3(spec["path"], revision=spec.get("revision"), dtype=dtype).to(target.device)
+        # `device` : GPU du drafter quand le target remplit le GPU 0 (8B réparti sur 2 x T4).
+        head = load_eagle3(spec["path"], revision=spec.get("revision"), dtype=dtype).to(spec.get("device") or target.device)
         return Eagle3Drafter(head, target.model.get_input_embeddings())
     raise ValueError(f"type de drafter inconnu : {kind}")
 
@@ -77,7 +78,8 @@ def evaluate(cfg: dict) -> None:
     dtype = getattr(torch, tcfg.get("dtype", "float16" if device == "cuda" else "float32"))
     tok = AutoTokenizer.from_pretrained(tcfg["model_id"], revision=tcfg.get("revision"))
     # device_map: auto -> modèle réparti sur tous les GPU visibles (cibles 8B sur 2 × T4).
-    model = load_target_model(tcfg["model_id"], dtype, device, tcfg.get("revision"), device_map=tcfg.get("device_map"))
+    model = load_target_model(tcfg["model_id"], dtype, device, tcfg.get("revision"), device_map=tcfg.get("device_map"),
+                              max_memory=tcfg.get("max_memory"))
     target = Target(model, aux_layer_ids=tcfg.get("aux_layer_ids"), fp32_lm_head=tcfg.get("fp32_lm_head", False))
     default_aux = list(target.aux_layer_ids)
     eos = eos_token_ids(tok, model.config)

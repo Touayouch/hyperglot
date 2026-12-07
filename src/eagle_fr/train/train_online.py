@@ -276,6 +276,16 @@ def train(cfg: dict) -> dict:
     d_dev = torch.device(dcfg.get("device") or ("cuda:1" if cuda and torch.cuda.device_count() > 1 else
                                                 ("cuda:0" if cuda else "cpu")))
     head = head.float().to(d_dev).train()
+    # Parties gelées (`drafter.freeze`, préfixes de noms, ex. ["midlayer.mlp"]) : ni gradient ni état Adam.
+    # Ministral 8B sur 2 x T4 : le drafter economize complet (428M) ne laisse pas de place à Adam (Q0, 2026-12-07).
+    frozen = list(dcfg.get("freeze") or [])
+    if frozen:
+        n_frozen = 0
+        for name, p in head.named_parameters():
+            if any(name.startswith(f) for f in frozen):
+                p.requires_grad_(False)
+                n_frozen += p.numel()
+        init_info["geles"] = {"prefixes": frozen, "parametres": n_frozen}
     emb_w = head.embed_tokens.weight if head.embed_tokens is not None else target.get_input_embeddings().weight
     emb = torch.nn.Embedding.from_pretrained(emb_w.detach().to(d_dev), freeze=True)
     in_vocab = head.t2d.to(d_dev)
