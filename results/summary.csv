@@ -75,3 +75,7 @@ timestamp,experiment,target,drafter,dataset,k,turns,n_prompts,cycles,tau,ci_low,
 2026-11-29 18:00:44,abl_vocab07_eval_qwen3_4b,Qwen/Qwen3-4B,abl_vocab07_fr20k,mt_bench_en,5,2,80,13165,2.5633,2.4641,2.6777,"[0.6429, 0.4046, 0.2529, 0.1618, 0.1011]",cuda,float16,1297.7
 2026-12-06 01:54:03,abl_vocab03_eval_qwen3_4b,Qwen/Qwen3-4B,abl_vocab03_fr20k,mt_bench_en,5,2,80,13086,2.5791,2.4773,2.6943,"[0.6469, 0.4097, 0.257, 0.1627, 0.1029]",cuda,float16,1220.4
 2026-12-06 01:54:31,abl_vocab03_eval_qwen3_4b,Qwen/Qwen3-4B,abl_vocab03_fr20k,mt_bench_fr,5,2,80,13083,2.7437,2.633,2.8591,"[0.6678, 0.4526, 0.2983, 0.1943, 0.1307]",cuda,float16,1247.3
+2026-12-07 03:39:42,de1_eval_qwen3_4b,Qwen/Qwen3-4B,de1_vocab_mix_de,mt_bench_en,5,2,80,11942,2.8265,2.726,2.9366,"[0.6929, 0.4692, 0.3092, 0.2116, 0.1436]",cuda,float16,1137.4
+2026-12-07 03:43:27,de1_eval_qwen3_4b,Qwen/Qwen3-4B,de1_vocab_mix_de,mt_bench_de,5,2,80,13686,2.5784,2.4877,2.6769,"[0.6186, 0.4109, 0.2668, 0.1713, 0.1108]",cuda,float16,1362.6
+2026-12-07 04:17:59,de1_eval_qwen3_4b,Qwen/Qwen3-4B,b1_angelslim,mt_bench_de,5,2,80,23518,1.4957,1.4438,1.5556,"[0.3169, 0.1197, 0.0422, 0.0135, 0.0033]",cuda,float16,2277.9
+2026-12-07 04:20:04,de1_eval_qwen3_4b,Qwen/Qwen3-4B,e4b_vocab_mix,mt_bench_de,5,2,80,21383,1.6474,1.5728,1.7354,"[0.3204, 0.1511, 0.0894, 0.0528, 0.0335]",cuda,float16,2083.0

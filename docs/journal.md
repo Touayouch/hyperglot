@@ -739,3 +739,17 @@ Recette identique à E4 ; seul `vocab_mix_fr` change (0,3). Le notebook est rest
 | MT-Bench EN, τ k = 5 | 2,579 (**+0,008 [+0,002 ; +0,016]**) | 2,571 | 2,563 (−0,007) |
 
 **Conclusion :** τ en français est plat entre 0,3 et 0,7. L'anglais gagne un peu quand sa part du vocab augmente. Ce qui compte, c'est d'avoir le français dans le vocab, pas le dosage exact. Le rapport (§3.4) est mis à jour : on ne dit plus que « 0,5 est confirmé », mais que la part n'est pas critique. On garde 0,5 pour les drafters publiés, car l'écart est négligeable (+0,3 %).
+
+## DE1 : drafter allemand (2026-12-06/07, notebook `eagle-fr-train-de1`)
+
+- Le notebook est resté environ 11 h en file d'attente (dimanche). Pendant ce temps, le token Kaggle actif sur le PC a été remplacé par celui d'un autre compte (19 h 00, hors de ce projet), puis remis par l'utilisateur à 21 h 25. Le notebook n'a pas été touché.
+- Recette E4b avec DE à la place de FR : 13 500 DE + 5 000 EN, vocab V-MIX DE/EN (`drafter.vocab_lang: de`, part 0,5), 1 époque.
+- Le budget de 6,8 h a arrêté l'entraînement au **pas 1 142 sur 1 157** (98,7 %, 416 min). Le drafter a été exporté (`export_partial`).
+- Validation finale (acc. 1/2/3) : DE 0,704 / 0,661 / 0,631 (contre 0,390 / 0,289 / 0,220 avant entraînement), EN 0,724 / 0,681 / 0,656.
+
+| τ k = 5 | AngelSlim | E4b (FR) | DE1 | DE1 − AngelSlim | DE1 − E4b |
+|---|---|---|---|---|---|
+| MT-Bench DE | 1,496 | 1,647 | **2,578** | **+1,083 [+1,034 ; +1,132]** (+72,4 %) | +0,931 [+0,892 ; +0,970] |
+| MT-Bench EN | 2,247 | 2,845 | 2,826 | +0,580 [+0,529 ; +0,634] | −0,018 [−0,042 ; +0,004] |
+
+**Conclusion :** la méthode se transfère à l'allemand sans aucun réglage, avec le même gain qu'en français (+72 % contre +74 %). Le drafter FR n'aide presque pas en allemand (+10 %). Rapport : nouvelle section §3.9.

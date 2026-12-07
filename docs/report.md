@@ -181,6 +181,26 @@ En batch 8, un drafter anglais **ralentit** le français : chaque cycle coûte p
 
 Le gain se généralise. En traduction, les drafters anglais n'apportent presque rien (τ ≈ 1,2).
 
+### 3.9 Deuxième langue : l'allemand (Q7)
+
+Même recette qu'E4b, avec l'allemand à la place du français :
+- 13 500 réponses DE régénérées par Qwen3-4B, à partir de prompts natifs (Dolly DE, OASST2, Aya, UltraChat DE) et de prompts UltraChat traduits par Qwen3-4B ;
+- 5 000 réponses EN ;
+- un vocab V-MIX DE/EN.
+
+Évaluation sur MT-Bench DE (VAGOsolutions, avec les correctifs d'Aleph-Alpha).
+
+| τ, k = 5 | AngelSlim | E4b (drafter FR) | **DE1** |
+|---|---|---|---|
+| MT-Bench DE | 1,496 | 1,647 | **2,578 (+72,4 %)** |
+| MT-Bench EN | 2,247 | 2,845 | 2,826 |
+
+- **La méthode se transfère telle quelle :** +72 % en allemand face à AngelSlim, presque exactement le gain obtenu en français (+74 %). L'IC 95 % apparié est [+1,03 ; +1,13].
+- En allemand, AngelSlim tombe au même niveau qu'en français (1,50 contre 1,54). Le problème des drafters anglais n'est donc pas propre au français.
+- **Le drafter FR n'aide presque pas l'allemand** (+10 % seulement). Il faut un drafter par langue, ou un drafter multilingue.
+- En anglais, DE1 reste au niveau d'E4b : −0,018, IC [−0,042 ; +0,004].
+- Coût : 1 traduction de prompts (~1 h de GPU), 1 régénération (~16 h de GPU) et 1 entraînement (~7 h). Aucun hyperparamètre n'a été réglé pour l'allemand.
+
 ## 4. Limites
 
 - **Une seule cible.** Nous n'avons testé que Qwen3-4B, en mode non-thinking. Une deuxième langue et une deuxième cible sont prévues : allemand, Qwen3-8B.
