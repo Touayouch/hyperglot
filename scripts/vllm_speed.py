@@ -29,6 +29,13 @@ MT_BENCH_FR_REPO = "bofenghuang/mt-bench-french"
 
 
 def load_first_turns(lang: str) -> list[dict]:
+    if lang == "de":  # MT-Bench DE corrigé (script ed) : chargeur commun du projet
+        import sys
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+        from eagle_fr.data.prompts import load_mt_bench
+
+        return [{"id": r["id"], "prompt": r["turns"][0]} for r in load_mt_bench("de")]
     if lang == "fr":
         from huggingface_hub import hf_hub_download
 
@@ -81,6 +88,7 @@ def main() -> None:
     ap.add_argument("--n-per-lang", type=int, default=80)
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 8])
+    ap.add_argument("--langs", nargs="+", default=["en", "fr"], choices=["en", "fr", "de"])
     ap.add_argument("--out", default=os.path.join(os.environ.get("EAGLE_FR_RESULTS", "results"), "phase5_speed"))
     args = ap.parse_args()
     if args.drafter:
@@ -117,9 +125,10 @@ def main() -> None:
     def chat(prompts: list[str]):
         return llm.chat([[{"role": "user", "content": p}] for p in prompts], sp, chat_template_kwargs=ctk, use_tqdm=False)
 
-    chat(["Bonjour, présente-toi en une phrase.", "Hello, introduce yourself in one sentence."])  # chauffe
+    chat(["Bonjour, présente-toi en une phrase.", "Hello, introduce yourself in one sentence.",
+          "Hallo, stell dich in einem Satz vor."])  # chauffe
 
-    for lang in ("en", "fr"):
+    for lang in args.langs:
         rows = load_first_turns(lang)[: args.n_per_lang]
         prompts = [r["prompt"] for r in rows]
         for bs in args.batch_sizes:
