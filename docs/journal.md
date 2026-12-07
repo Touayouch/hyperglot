@@ -753,3 +753,19 @@ Recette identique à E4 ; seul `vocab_mix_fr` change (0,3). Le notebook est rest
 | MT-Bench EN | 2,247 | 2,845 | 2,826 | +0,580 [+0,529 ; +0,634] | −0,018 [−0,042 ; +0,004] |
 
 **Conclusion :** la méthode se transfère à l'allemand sans aucun réglage, avec le même gain qu'en français (+72 % contre +74 %). Le drafter FR n'aide presque pas en allemand (+10 %). Rapport : nouvelle section §3.9.
+
+## Vitesse vLLM en allemand (2026-12-07, notebook `eagle-fr-speed-de`)
+
+- `scripts/vllm_speed.py` reçoit une option `--langs` (en, fr, de). MT-Bench DE est lu par le chargeur commun, avec les correctifs.
+- Réglages du §3.7 : vLLM, 1 × T4, fp16, k = 3, 40 questions (1er tour), 256 tokens. Environ 1 h de GPU.
+
+| tok/s (gain) | DE batch 1 | DE batch 8 | τ vLLM |
+|---|---|---|---|
+| Cible seule | 15,7 | 140,9 | — |
+| AngelSlim | 28,1 (×1,79) | 126,1 (×0,89) | 1,41 |
+| E4b (FR) | 33,4 (×2,13) | 150,1 (×1,07) | 1,53 |
+| **DE1** | **49,1 (×3,12)** | **224,6 (×1,59)** | 2,24 |
+
+- DE1 en anglais : 52,7 tok/s (batch 1) et 234,2 (batch 8), τ 2,43. C'est le niveau d'E4b dans le run du §3.7, mais mesuré dans une autre session.
+- Même constat qu'en français : en batch 8, AngelSlim ralentit l'allemand (×0,89), alors que DE1 reste rentable.
+- Les messages `sitecustomize ... wrapt` dans les logs sont sans effet (environnement Kaggle).

@@ -201,6 +201,17 @@ Même recette qu'E4b, avec l'allemand à la place du français :
 - En anglais, DE1 reste au niveau d'E4b : −0,018, IC [−0,042 ; +0,004].
 - Coût : 1 traduction de prompts (~1 h de GPU), 1 régénération (~16 h de GPU) et 1 entraînement (~7 h). Aucun hyperparamètre n'a été réglé pour l'allemand.
 
+Vitesse réelle en allemand (vLLM, mêmes réglages qu'au §3.7 : 1 × T4, k = 3, 40 questions, MT-Bench DE 1er tour) :
+
+| tokens/s (gain) | DE batch 1 | DE batch 8 |
+|---|---|---|
+| Cible seule | 15,7 | 140,9 |
+| AngelSlim | 28,1 (×1,79) | 126,1 (**×0,89**) |
+| E4b (drafter FR) | 33,4 (×2,13) | 150,1 (×1,07) |
+| **DE1** | **49,1 (×3,12)** | **224,6 (×1,59)** |
+
+Comme en français, un drafter anglais **ralentit** l'allemand en batch 8, alors que le drafter adapté reste rentable. En anglais, DE1 atteint 52,7 tok/s en batch 1 et 234,2 en batch 8, soit le niveau d'E4b (52,1 et 228,7).
+
 ## 4. Limites
 
 - **Une seule cible.** Nous n'avons testé que Qwen3-4B, en mode non-thinking. Une deuxième langue et une deuxième cible sont prévues : allemand, Qwen3-8B.
