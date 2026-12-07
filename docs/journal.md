@@ -769,3 +769,26 @@ Recette identique à E4 ; seul `vocab_mix_fr` change (0,3). Le notebook est rest
 - DE1 en anglais : 52,7 tok/s (batch 1) et 234,2 (batch 8), τ 2,43. C'est le niveau d'E4b dans le run du §3.7, mais mesuré dans une autre session.
 - Même constat qu'en français : en batch 8, AngelSlim ralentit l'allemand (×0,89), alors que DE1 reste rentable.
 - Les messages `sitecustomize ... wrapt` dans les logs sont sans effet (environnement Kaggle).
+
+## Q0 Ministral-3-8B : faisabilité sur 2 × T4 (2026-12-07, notebook `eagle-fr-ministral-q0`, v1 à v3)
+
+Cible : `mistralai/Ministral-3-8B-Instruct-2512-BF16`, chargée en fp16 (le T4 n'a pas de bf16 rapide ni de FP8).
+
+**1. vLLM 0.34, TP = 2, k = 3, 20 questions MT-Bench (1er tour) par langue :**
+
+| tok/s | FR batch 1 | EN batch 1 | FR batch 8 | EN batch 8 | τ FR | τ EN |
+|---|---|---|---|---|---|---|
+| Ministral seul | 20,6 | 20,9 | 150,2 | 144,2 | — | — |
+| Drafter public economize (converti) | 25,6 (×1,25) | 35,4 (×1,70) | 118,4 (**×0,79**) | 153,7 (×1,07) | **1,18** | 1,63 |
+
+- Réponses fp16 saines (64 réponses RAG régénérées : toutes `stop`, bon français).
+- Le seul drafter EAGLE-3 public pour Ministral (`flaitenberger/economize-eagle3-…`, Apache 2.0) utilise l'architecture standard avec d'autres noms de poids. `scripts/convert_economize.py` le convertit en recopiant la RoPE **yarn** du target, car il n'a pas de table rotary propre. Il sert de baseline B1.
+- **Même problème que sur Qwen, en plus fort :** τ 1,18 en français contre 1,63 en anglais, et un ralentissement du français en batch 8. C'est la motivation directe de la version entreprise.
+- v1 : avec ce drafter (428M), `gpu_memory_utilization` 0,85 ne laissait plus de cache KV. v2 : 0,93 et `max_model_len` 3 072.
+
+**2. Entraînement en ligne (target sur 2 GPU, drafter sur le GPU 1) :**
+- v1 : `max_memory` à 4 Gio sur le GPU 1, donc une partie des poids est partie sur le disque (tenseurs `meta`).
+- v2 : `device_map: auto` équilibre le modèle (8,6 Go par GPU), et Adam ne tient plus sur le GPU 1.
+- v3 : `device_map: sequential` avec `max_memory` 13 500 Mio / 14 Gio (GPU 0 rempli d'abord). **Un drafter de largeur MLP 6 144 s'entraîne** (8 pas faits, la perte baisse). Avec la largeur du target (14 336, comme economize), Adam ne tient toujours pas.
+- **Décision :** drafter Ministral avec un MLP de 6 144 (environ 300M paramètres, contre 428M pour economize). Il est aussi moins coûteux à chaque cycle de draft.
+- Vitesse indicative : environ 0,4 ex/s sur des exemples courts. Pour 20 000 exemples, il faut donc au moins 14 h, sur 2 sessions Kaggle avec reprise depuis le checkpoint (déjà testée). Il faut ajouter la régénération FR/EN par Ministral (estimée à 6–8 h).
