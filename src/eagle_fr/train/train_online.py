@@ -36,7 +36,9 @@ from eagle_fr.vocab.build_vocab import count_tokens, mix_weights, top_k_vocab
 
 
 
-LANGS = ("fr", "en", "de")  # langues des données régénérées (clés n_fr, n_en, n_de de la config)
+def n_per_lang(data_cfg: dict) -> dict[str, int]:
+    """Exemples d'entraînement par langue, d'après les clés n_<langue> de la config (n_fr, n_en, n_de…)."""
+    return {k[2:]: int(v) for k, v in data_cfg.items() if k.startswith("n_") and k != "n_val"}
 
 # --------------------------------------------------------------------------- target
 
@@ -256,7 +258,7 @@ def train(cfg: dict) -> dict:
 
     # Données.
     rows = load_regen(data_cfg["regen"])
-    train_set, val = make_splits(rows, {lang: int(data_cfg.get(f"n_{lang}", 0)) for lang in LANGS},
+    train_set, val = make_splits(rows, n_per_lang(data_cfg),
                                  int(data_cfg.get("val_per_lang", 200)), int(data_cfg.get("max_len", 2048)), seed,
                                  filters=data_cfg.get("filters"), max_source_share=data_cfg.get("max_source_share"))
     del rows
@@ -381,8 +383,8 @@ def train(cfg: dict) -> dict:
     done = epoch >= epochs
     summary = {
         "name": cfg.get("name"), "finished": done, "opt_steps": opt_step, "total_steps": total_steps,
-        "n_train": {lang: sum(e.lang == lang for e in train_set) for lang in LANGS
-                    if lang in ("fr", "en") or data_cfg.get(f"n_{lang}")},
+        "n_train": {lang: sum(e.lang == lang for e in train_set) for lang in ["fr", "en"] +
+                    sorted(set(n_per_lang(data_cfg)) - {"fr", "en"})},
         "n_val": {k: len(v) for k, v in val.items()}, "init": init_info, "aux_layer_ids": aux_ids,
         "val_final": final, "minutes": round((time.time() - t_start) / 60, 1),
         "versions": {"python": platform.python_version(), "torch": torch.__version__},

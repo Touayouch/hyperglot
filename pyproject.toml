@@ -18,6 +18,9 @@ dependencies = [
     "numpy",
 ]
 
+[project.scripts]
+eagle-fr = "eagle_fr.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest", "accelerate"]
 data = ["datasets"]

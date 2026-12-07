@@ -125,6 +125,10 @@ DATASETS = {
 
 
 def load_eval_set(name: str, limit: int | None = None) -> list[dict]:
+    """Jeu connu (DATASETS) ou fichier JSONL au format {"id", "category", "turns": [...]} (outil `eagle-fr`)."""
+    if name.endswith(".jsonl") and Path(name).exists():
+        rows = [json.loads(l) for l in Path(name).read_text(encoding="utf-8").splitlines() if l.strip()]
+        return rows[:limit] if limit else rows
     if name not in DATASETS:
         raise KeyError(f"jeu inconnu : {name} (disponibles : {sorted(DATASETS)})")
     rows = DATASETS[name]()

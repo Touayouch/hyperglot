@@ -13,6 +13,11 @@ DE_WORDS = set("der die das und ist nicht ein eine einen zu mit sich auf für vo
 _WORDS = {"fr": FR_WORDS, "en": EN_WORDS, "de": DE_WORDS}
 
 
+def known_langs() -> tuple[str, ...]:
+    """Langues que `guess_lang` sait reconnaître."""
+    return tuple(_WORDS)
+
+
 def guess_lang(text: str, langs: tuple[str, ...] = ("fr", "en")) -> str:
     """Langue la plus probable parmi `langs`, ou '?' (trop peu de mots-outils), d'après les 400 premiers mots.
 

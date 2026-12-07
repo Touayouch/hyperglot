@@ -66,7 +66,7 @@ def build_drafter(spec: dict, target: Target, dtype: torch.dtype) -> Drafter:
 
 
 def evaluate(cfg: dict) -> None:
-    out_root = Path(os.environ.get("EAGLE_FR_RESULTS", "results"))
+    out_root = Path(cfg.get("out_root") or os.environ.get("EAGLE_FR_RESULTS", "results"))
     exp_dir = out_root / cfg["name"]
     exp_dir.mkdir(parents=True, exist_ok=True)
 
@@ -90,7 +90,8 @@ def evaluate(cfg: dict) -> None:
         for ds_name in cfg["datasets"]:
             prompts = load_eval_set(ds_name, limit=cfg.get("limit"))
             for k in cfg["k"]:
-                out_file = exp_dir / f"{dspec['name']}__{ds_name}__k{k}.json"
+                ds_short = Path(ds_name).stem if ds_name.endswith(".jsonl") else ds_name  # jeu fourni en fichier
+                out_file = exp_dir / f"{dspec['name']}__{ds_short}__k{k}.json"
                 if out_file.exists():
                     print(f"[skip] {out_file} existe déjà")
                     continue
