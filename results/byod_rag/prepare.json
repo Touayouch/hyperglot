@@ -1,0 +1,13 @@
+{
+  "lang": "fr",
+  "langues_detectees": {
+    "fr": 3456
+  },
+  "train": 3456,
+  "test": 100,
+  "rejets": {
+    "doublons": 19
+  },
+  "lus": 3475,
+  "seed": 0
+}

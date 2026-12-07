@@ -55,3 +55,5 @@ Avec `--test-prompts`, vous fournissez vous-même le jeu de test. C'est utile po
 ## Exemple : RAG en français
 
 `scripts/make_rag_demo.py` fabrique un cas RAG à partir de PIAF (licence MIT) : un passage de document et une question. Le test est découpé par article, donc aucun document du test n'est vu à l'entraînement. `scripts/kaggle_byod_demo.sh` enchaîne toutes les étapes sur Kaggle. Les résultats sont dans `docs/journal.md`.
+
+**Résultat sur Qwen3-4B :** τ 1,65 → **2,42 (+46 %)** sur des documents jamais vus. Il a fallu 3 256 requêtes d'entraînement et 37 min sur 2 × T4, toutes étapes comprises.

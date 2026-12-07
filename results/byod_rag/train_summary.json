@@ -1,0 +1,54 @@
+{
+  "name": "byod_rag_drafter",
+  "finished": true,
+  "opt_steps": 204,
+  "total_steps": 204,
+  "n_train": {
+    "fr": 3256,
+    "en": 0
+  },
+  "n_val": {
+    "fr": 200
+  },
+  "init": {
+    "init": "AngelSlim/Qwen3-4B_eagle3",
+    "vocab": "V-MIX construit sur les réponses régénérées ['/kaggle/working/byod_rag/regen'] (validation exclue)",
+    "vocab_mix_fr": 1.0,
+    "draft_vocab_size": 32000,
+    "vocab_docs": {
+      "fr": 3256,
+      "en": 0
+    },
+    "tokens_communs_avec_ancien_vocab": 18472
+  },
+  "aux_layer_ids": [
+    2,
+    18,
+    33
+  ],
+  "val_final": {
+    "fr": {
+      "loss": [
+        1.7094,
+        1.9046,
+        2.0966
+      ],
+      "acc": [
+        0.7112,
+        0.6824,
+        0.6524
+      ],
+      "positions": [
+        8853,
+        8853,
+        8853
+      ]
+    }
+  },
+  "minutes": 16.6,
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130"
+  },
+  "export": "/kaggle/working/byod_rag/train/drafter"
+}

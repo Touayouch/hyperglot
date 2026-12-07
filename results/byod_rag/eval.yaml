@@ -1,0 +1,20 @@
+name: eval
+out_root: /kaggle/working/byod_rag/results
+target:
+  model_id: Qwen/Qwen3-4B
+  dtype: float16
+  fp32_lm_head: true
+  enable_thinking: false
+drafters:
+- name: nouveau
+  type: eagle3
+  path: /kaggle/working/byod_rag/train/drafter
+- name: depart
+  type: eagle3
+  path: AngelSlim/Qwen3-4B_eagle3
+datasets:
+- /kaggle/working/byod_rag/test.jsonl
+k:
+- 5
+turns: 1
+max_new_tokens: 256

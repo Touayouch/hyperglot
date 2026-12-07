@@ -792,3 +792,17 @@ Cible : `mistralai/Ministral-3-8B-Instruct-2512-BF16`, chargée en fp16 (le T4 n
 - v3 : `device_map: sequential` avec `max_memory` 13 500 Mio / 14 Gio (GPU 0 rempli d'abord). **Un drafter de largeur MLP 6 144 s'entraîne** (8 pas faits, la perte baisse). Avec la largeur du target (14 336, comme economize), Adam ne tient toujours pas.
 - **Décision :** drafter Ministral avec un MLP de 6 144 (environ 300M paramètres, contre 428M pour economize). Il est aussi moins coûteux à chaque cycle de draft.
 - Vitesse indicative : environ 0,4 ex/s sur des exemples courts. Pour 20 000 exemples, il faut donc au moins 14 h, sur 2 sessions Kaggle avec reprise depuis le checkpoint (déjà testée). Il faut ajouter la régénération FR/EN par Ministral (estimée à 6–8 h).
+
+## Outil `eagle-fr` testé de bout en bout : cas RAG français (2026-12-07, notebook `eagle-fr-rag-demo`)
+
+- **Outil** (`src/eagle_fr/cli.py`, mode d'emploi `docs/outil.md`) : `prepare`, `regen`, `config`, `train`, `eval`. Entrées JSONL, CSV ou texte. Jeu de test tiré des requêtes ou fourni. Toutes les langues sont acceptées (`n_<langue>`, `-1` = tous les exemples).
+- **Cas test :** RAG en français construit à partir de PIAF (MIT) avec `scripts/make_rag_demo.py`, sous la forme « document + question ». Le test fait 100 questions sur 20 articles **jamais vus à l'entraînement**. L'entraînement utilise 3 456 requêtes, dont 3 256 en train et 200 en validation.
+- **Départ :** drafter public AngelSlim, vocab reconstruit sur les réponses RAG du target. C'est le cas d'une entreprise sans EAGLE-FR.
+- **Durée totale : 37 min** sur 2 × T4, dont environ 7 min de régénération (2 GPU), 17 min d'entraînement (1 époque) et 6 min d'évaluation. Les réponses RAG sont courtes (environ 46 tokens).
+- La première tentative (`eagle-fr-byod-rag`) est restée 7 h 30 en file d'attente, même après un nouvel envoi. Le notebook a été supprimé (il n'avait jamais tourné) et relancé sous un autre nom, qui a démarré immédiatement. Une commande `kaggle kernels status` n'est pas un diagnostic suffisant : un notebook peut rester coincé dans la file.
+
+| τ k = 5, test RAG (100 questions, 1 tour) | AngelSlim (départ) | **Drafter adapté** | Différence appariée |
+|---|---|---|---|
+| Qwen3-4B | 1,654 [1,592 ; 1,724] | **2,422 [2,300 ; 2,571]** | **+0,768 [+0,688 ; +0,861] (+46,5 %)** |
+
+**Conclusion :** avec 3 000 requêtes de son domaine et moins d'une heure de GPU, une entreprise gagne +46 % de τ sur des documents nouveaux. Le critère de la phase 7 (« outil testé de bout en bout ») est rempli.
