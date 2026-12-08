@@ -34,7 +34,9 @@ class Eagle3Drafter(Drafter):
         dev = next(self.head.parameters()).device
         dtype = next(self.head.parameters()).dtype
         # Paire à la position i : (feature du target en i, embedding du token i+1).
-        emb = self.embedding(torch.tensor(ids[1:], device=dev)).to(dtype)
+        # La table d'embeddings du target peut être sur un autre GPU que la tête.
+        emb_dev = next(self.embedding.parameters()).device
+        emb = self.embedding(torch.tensor(ids[1:], device=emb_dev)).to(device=dev, dtype=dtype)
         hidden = self.head.fuse(feats.to(device=dev, dtype=dtype))
         out: list[int] = []
         for _ in range(k):
@@ -43,7 +45,8 @@ class Eagle3Drafter(Drafter):
             draft_id = int(logits[0, -1].float().argmax())
             tok = int(self.head.draft_to_target(torch.tensor(draft_id, device=dev)))
             out.append(tok)
-            emb = torch.cat([emb, self.embedding(torch.tensor([tok], device=dev)).to(dtype)])
+            next_emb = self.embedding(torch.tensor([tok], device=emb_dev)).to(device=dev, dtype=dtype)
+            emb = torch.cat([emb, next_emb])
             hidden = torch.cat([hidden, h_out[0, -1:]])
         return out
 

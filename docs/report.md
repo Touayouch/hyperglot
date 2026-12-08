@@ -199,7 +199,7 @@ Même recette qu'E4b, avec l'allemand à la place du français :
 - En allemand, AngelSlim tombe au même niveau qu'en français (1,50 contre 1,54). Le problème des drafters anglais n'est donc pas propre au français.
 - **Le drafter FR n'aide presque pas l'allemand** (+10 % seulement). Il faut un drafter par langue, ou un drafter multilingue.
 - En anglais, DE1 reste au niveau d'E4b : −0,018, IC [−0,042 ; +0,004].
-- Coût : 1 traduction de prompts (~1 h de GPU), 1 régénération (~16 h de GPU) et 1 entraînement (~7 h). Aucun hyperparamètre n'a été réglé pour l'allemand.
+- Coût : traduction des prompts et régénération (9,4 h de session Kaggle 2 × T4), puis 1 entraînement (~7 h). Aucun hyperparamètre n'a été réglé pour l'allemand.
 
 Vitesse réelle en allemand (vLLM, mêmes réglages qu'au §3.7 : 1 × T4, k = 3, 40 questions, MT-Bench DE 1er tour) :
 

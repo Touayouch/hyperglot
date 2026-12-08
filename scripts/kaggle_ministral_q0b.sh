@@ -8,7 +8,6 @@ set -uo pipefail
 VPY=/tmp/vllm_env/bin/python
 W=/kaggle/working
 M=mistralai/Ministral-3-8B-Instruct-2512-BF16
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 uv pip install -q --python "$VPY" pyyaml || true
 
 python scripts/build_prompts.py --config configs/data/prompts_v1.yaml --out data/prompts > $W/log_q0b_prompts.txt 2>&1 \
@@ -18,6 +17,8 @@ $VPY scripts/vllm_regenerate.py --inputs data/prompts/fr_v1.jsonl data/prompts/e
   --model $M --tp 2 --part 0 --nparts 23 --out $W/regen/ministral_fr_en > $W/log_q0b_regen.txt 2>&1
 grep -h "=> \|Error" $W/log_q0b_regen.txt | tail -n 3
 
+# Après vLLM seulement : cette option casse l'all-reduce de vLLM entre les 2 GPU.
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 python scripts/convert_economize.py --repo flaitenberger/economize-eagle3-Ministral-3-8B-Instruct-2512 \
   --out $W/drafters/economize_ministral || exit 1
 nvidia-smi --query-gpu=index,memory.used --format=csv,noheader -l 5 > $W/mem_q0b_eval.txt &
@@ -33,5 +34,5 @@ python -u -m eagle_fr.train.train_online --config configs/experiments/q0b_minist
 kill $SMI
 echo "=> train : $(grep -h -E '^pas |=> fin|Error' $W/log_q0b_train.txt | tail -n 3 | tr '\n' ' ')"
 for f in eval train; do
-  echo "=> mémoire max $f (Mo) : GPU0 $(awk -F', ' '$1==0{gsub(/ MiB/,"",$2); if($2>m)m=$2} END{print m}' $W/mem_q0b_$f.txt) / GPU1 $(awk -F', ' '$1==1{gsub(/ MiB/,"",$2); if($2>m)m=$2} END{print m}' $W/mem_q0b_$f.txt)"
+  echo "=> mémoire max $f (Mo) : GPU0 $(awk -F', ' '$1==0{gsub(/ MiB/,"",$2); if($2+0>m)m=$2+0} END{print m}' $W/mem_q0b_$f.txt) / GPU1 $(awk -F', ' '$1==1{gsub(/ MiB/,"",$2); if($2+0>m)m=$2+0} END{print m}' $W/mem_q0b_$f.txt)"
 done

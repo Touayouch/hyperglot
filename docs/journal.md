@@ -791,7 +791,7 @@ Cible : `mistralai/Ministral-3-8B-Instruct-2512-BF16`, chargée en fp16 (le T4 n
 - v2 : `device_map: auto` équilibre le modèle (8,6 Go par GPU), et Adam ne tient plus sur le GPU 1.
 - v3 : `device_map: sequential` avec `max_memory` 13 500 Mio / 14 Gio (GPU 0 rempli d'abord). **Un drafter de largeur MLP 6 144 s'entraîne** (8 pas faits, la perte baisse). Avec la largeur du target (14 336, comme economize), Adam ne tient toujours pas.
 - **Décision :** drafter Ministral avec un MLP de 6 144 (environ 300M paramètres, contre 428M pour economize). Il est aussi moins coûteux à chaque cycle de draft.
-- Vitesse indicative : environ 0,4 ex/s sur des exemples courts. Pour 20 000 exemples, il faut donc au moins 14 h, sur 2 sessions Kaggle avec reprise depuis le checkpoint (déjà testée). Il faut ajouter la régénération FR/EN par Ministral (estimée à 6–8 h).
+- Vitesse indicative : environ 0,4 ex/s sur des exemples courts. Pour 20 000 exemples, il faut donc au moins 14 h, sur 2 sessions Kaggle avec reprise depuis le checkpoint (déjà testée). Il faut ajouter la régénération FR/EN par Ministral (estimée à environ 19 h : Ministral occupe les 2 GPU).
 
 ## Outil `eagle-fr` testé de bout en bout : cas RAG français (2026-12-07, notebook `eagle-fr-rag-demo`)
 
@@ -806,3 +806,10 @@ Cible : `mistralai/Ministral-3-8B-Instruct-2512-BF16`, chargée en fp16 (le T4 n
 | Qwen3-4B | 1,654 [1,592 ; 1,724] | **2,422 [2,300 ; 2,571]** | **+0,768 [+0,688 ; +0,861] (+46,5 %)** |
 
 **Conclusion :** avec 3 000 requêtes de son domaine et moins d'une heure de GPU, une entreprise gagne +46 % de τ sur des documents nouveaux. Le critère de la phase 7 (« outil testé de bout en bout ») est rempli.
+
+## Q0b Ministral, v1 : échec (2026-12-07, notebook `eagle-fr-ministral-q0b`, 14 min)
+
+- **Régénération** : vLLM ne démarre pas (`custom_all_reduce.cuh: invalid argument`). L'option `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` était active avant vLLM ; la même régénération marchait sans elle dans Q0. Elle n'est maintenant activée qu'après vLLM.
+- **Évaluation** : le target et le drafter sont sur deux GPU différents, et les embeddings n'étaient pas déplacés. Corrigé dans `eval/drafters.py`.
+- **Entraînement** : non testé, faute de données régénérées.
+- Les mémoires max affichées par Q0 et Q0b v1 étaient fausses (comparaison de texte dans `awk`). Corrigé dans Q0b.
