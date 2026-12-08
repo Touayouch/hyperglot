@@ -36,6 +36,7 @@ Le drafter ne prédit que dans un **draft vocab** réduit (32k tokens sur 152k),
 - **Q4.** Le draft vocab limite-t-il le français ?
 - **Q5.** Le gain se voit-il en vitesse réelle ?
 - **Q6.** Le gain se généralise-t-il à d'autres tâches ?
+- **Q7.** La méthode marche-t-elle pour une autre langue, l'allemand ?
 
 ## 2. Protocole
 
