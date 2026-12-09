@@ -84,6 +84,25 @@ class TargetFeatures:
 # --------------------------------------------------------------------------- perte
 
 
+def _soft_ce_chunk(logits: torch.Tensor, target_logits: torch.Tensor) -> torch.Tensor:
+    return -(F.softmax(target_logits.float(), dim=-1) * F.log_softmax(logits.float(), dim=-1)).sum(-1)
+
+
+def soft_ce(logits: torch.Tensor, target_logits: torch.Tensor, chunk: int = 256) -> torch.Tensor:
+    """Entropie croisée douce par position, [T, V] -> [T].
+
+    Calculée par blocs de positions avec recalcul au backward : les tenseurs fp32 [T, V] intermédiaires
+    (softmax, log_softmax) ne sont jamais gardés en entier. Indispensable avec un draft vocab de 32k et des
+    séquences de 2 048 tokens sur un T4 (Q0b Ministral : manque de mémoire sans cela).
+    """
+    if not logits.requires_grad:
+        return _soft_ce_chunk(logits, target_logits)
+    from torch.utils.checkpoint import checkpoint
+
+    return torch.cat([checkpoint(_soft_ce_chunk, logits[a:a + chunk], target_logits[a:a + chunk], use_reentrant=False)
+                      for a in range(0, logits.shape[0], chunk)])
+
+
 def ttt_loss(head: Eagle3Head, emb: torch.nn.Module, ex: Example, aux: torch.Tensor, tgt: torch.Tensor,
              steps: int, decay: float, in_vocab: torch.Tensor) -> tuple[torch.Tensor, list[tuple[float, float, int]]]:
     dev = head.fc.weight.device
@@ -103,10 +122,8 @@ def ttt_loss(head: Eagle3Head, emb: torch.nn.Module, ex: Example, aux: torch.Ten
             continue
         i = idx[valid]
         lab = ids[lab_pos[valid]]
-        logp = F.log_softmax(lg[0, i].float(), dim=-1)
-        p = F.softmax(tgt[i + 1 + s], dim=-1)
         keep = in_vocab[lab].float()
-        ce = -(p * logp).sum(-1)
+        ce = soft_ce(lg[0, i], tgt[i + 1 + s])
         loss_s = (ce * keep).sum() / keep.sum().clamp(min=1.0)
         acc = (head.draft_to_target(lg[0, i].argmax(-1)) == lab).float().mean()
         total = total + (decay ** s) * loss_s

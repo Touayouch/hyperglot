@@ -110,3 +110,20 @@ def test_freeze_keeps_frozen_weights(setup):
     for (n, a), b in zip(old.midlayer.mlp.state_dict().items(), new.midlayer.mlp.state_dict().values()):
         assert torch.allclose(a.float(), b.float(), atol=1e-2), n  # export bf16
     assert not torch.allclose(old.fc.weight.float(), new.fc.weight.float())
+
+
+def test_soft_ce_chunks_match_direct_computation():
+    import torch
+    import torch.nn.functional as F
+
+    from eagle_fr.train.train_online import soft_ce
+
+    torch.manual_seed(0)
+    logits = torch.randn(70, 50, requires_grad=True)
+    target = torch.randn(70, 50)
+    direct = -(F.softmax(target, -1) * F.log_softmax(logits, -1)).sum(-1)
+    (g_direct,) = torch.autograd.grad(direct.sum(), logits)
+    chunked = soft_ce(logits, target, chunk=16)
+    (g_chunked,) = torch.autograd.grad(chunked.sum(), logits)
+    assert torch.allclose(direct, chunked, atol=1e-6)
+    assert torch.allclose(g_direct, g_chunked, atol=1e-6)
