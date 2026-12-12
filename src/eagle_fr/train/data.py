@@ -33,9 +33,14 @@ def load_regen(sources: list[str]) -> list[dict]:
         if not p.exists() and Path("/kaggle/input").exists():
             # Sortie d'un autre notebook montée en entrée : le chemin exact dépend de Kaggle, on cherche par nom.
             hits = sorted(d for d in Path("/kaggle/input").rglob(p.name) if d.is_dir())
-            if hits:
-                p = hits[0]
+            if hits:  # toutes les parties : une régénération peut être répartie sur plusieurs notebooks
+                files += sorted(f for d in hits for f in d.glob("shard_*.jsonl*"))
+                continue
         files += sorted(p.glob("shard_*.jsonl*")) if p.is_dir() else [p]
+    names = [f.name for f in files]
+    print(f"Données régénérées : {len(files)} fichiers ({', '.join(str(f.parent) for f in files[:1] + files[-1:])})", flush=True)
+    if len(sources) == 1 and len(set(names)) != len(names):
+        raise ValueError(f"shards en double pour {sources[0]} : {sorted(n for n in set(names) if names.count(n) > 1)}")
     rows = []
     for f in files:
         with _open(f) as fh:
