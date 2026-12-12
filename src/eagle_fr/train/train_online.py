@@ -357,6 +357,8 @@ def train(cfg: dict) -> dict:
     stop = False
     while epoch < epochs and not stop:
         perm = np.random.default_rng(seed + epoch).permutation(len(train_set))
+        if trc.get("longest_first"):  # test de mémoire : le pire cas d'abord
+            perm = np.argsort([-len(e.ids) for e in train_set], kind="stable")
         micro = 0
         while pos < len(perm):
             ex = train_set[perm[pos]]

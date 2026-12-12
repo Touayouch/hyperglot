@@ -54,3 +54,22 @@ def test_ttt_gradients_flow():
     loss = sum(l.logsumexp(-1).mean() for l in head.ttt_forward(tok_emb, aux, 3))
     loss.backward()
     assert head.fc.weight.grad is not None and head.midlayer.self_attn.q_proj.weight.grad.abs().sum() > 0
+
+
+def test_ttt_chunks_match_full_attention(monkeypatch):
+    """Le calcul par blocs donne les mêmes logits et les mêmes gradients qu'en un seul bloc."""
+    from eagle_fr.model import eagle3_head
+
+    head = make_head()
+    torch.manual_seed(2)
+    tok_emb = torch.randn(1, 13, 32, dtype=torch.float64)
+    aux = torch.randn(1, 13, 96, dtype=torch.float64)
+    results = []
+    for chunk in (512, 5):
+        monkeypatch.setattr(eagle3_head, "TTT_CHUNK", chunk)
+        head.zero_grad()
+        logits = head.ttt_forward(tok_emb, aux, 3)
+        sum(l.logsumexp(-1).mean() for l in logits).backward()
+        results.append((torch.stack(logits).detach(), head.fc.weight.grad.clone(), head.midlayer.self_attn.q_proj.weight.grad.clone()))
+    for full, chunked in zip(*results):
+        assert torch.allclose(full, chunked, atol=1e-9)

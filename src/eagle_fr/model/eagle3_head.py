@@ -156,6 +156,33 @@ def _rotate_half(x: torch.Tensor) -> torch.Tensor:
     return torch.cat((-x2, x1), dim=-1)
 
 
+TTT_CHUNK = 512
+
+
+def _recompute(fn, *args):
+    """Appelle fn ; pendant l'entraînement, ses activations sont recalculées au backward au lieu d'être gardées."""
+    if not torch.is_grad_enabled():
+        return fn(*args)
+    from torch.utils.checkpoint import checkpoint
+
+    return checkpoint(fn, *args, use_reentrant=False)
+
+
+def _ttt_rows(q: torch.Tensor, k0: torch.Tensor, v0: torch.Tensor, start: int,
+              chain_k: list[torch.Tensor], chain_v: list[torch.Tensor]) -> torch.Tensor:
+    """Attention TTT des lignes start..start+n-1 : clés du pas 0 (causal, positions < start+n) + diagonales."""
+    n, m, scale = q.shape[2], k0.shape[2], 1.0 / math.sqrt(q.shape[-1])
+    scores = (q @ k0.transpose(-1, -2)) * scale
+    causal = torch.ones(n, m, dtype=torch.bool, device=q.device).tril(diagonal=start)
+    scores = scores.masked_fill(~causal, float("-inf"))
+    diag = [((q * kr).sum(-1, keepdim=True) * scale) for kr in chain_k]
+    probs = torch.softmax(torch.cat([scores, *diag], dim=-1).float(), dim=-1).to(q.dtype)
+    out = probs[..., :m] @ v0
+    for r, vr in enumerate(chain_v):
+        out = out + probs[..., m + r : m + r + 1] * vr
+    return out
+
+
 class Eagle3Attention(nn.Module):
     def __init__(self, cfg: Eagle3Config) -> None:
         super().__init__()
@@ -194,16 +221,15 @@ class Eagle3Attention(nn.Module):
         l'inférence quand elle ajoute des positions au bout du contexte (voir Eagle3Drafter).
         """
         b, h, t, d = q.shape
-        scale = 1.0 / math.sqrt(d)
-        scores = (q @ k0.transpose(-1, -2)) * scale  # [B, h, T, T]
-        causal = torch.ones(t, t, dtype=torch.bool, device=q.device).tril()
-        scores = scores.masked_fill(~causal, float("-inf"))
-        diag = [((q * kr).sum(-1, keepdim=True) * scale) for kr in chain_k]  # [B, h, T, 1] chacun
-        probs = torch.softmax(torch.cat([scores, *diag], dim=-1).float(), dim=-1).to(q.dtype)
-        out = probs[..., :t] @ v0
-        for r, vr in enumerate(chain_v):
-            out = out + probs[..., t + r : t + r + 1] * vr
-        return self.o_proj(out.transpose(1, 2).reshape(b, t, -1))
+        # Par blocs de lignes, avec recalcul au backward : les scores [B, h, T, T] ne sont jamais gardés en entier
+        # (manque de mémoire sur T4 avec T = 2 048 et 32 têtes : Q0c Ministral).
+        outs = []
+        for a in range(0, t, TTT_CHUNK):
+            c = min(a + TTT_CHUNK, t)
+            args = (q[:, :, a:c], k0[:, :, :c], v0[:, :, :c], a,
+                    [k[:, :, a:c] for k in chain_k], [v[:, :, a:c] for v in chain_v])
+            outs.append(_recompute(_ttt_rows, *args))
+        return self.o_proj(torch.cat(outs, dim=2).transpose(1, 2).reshape(b, t, -1))
 
 
 class Eagle3MLP(nn.Module):
@@ -297,7 +323,7 @@ class Eagle3Head(nn.Module):
 
         def finish(hidden_in: torch.Tensor, attn_out: torch.Tensor) -> torch.Tensor:
             h = hidden_in + attn_out
-            return h + layer.mlp(layer.post_attention_layernorm(h))
+            return h + _recompute(lambda y: layer.mlp(layer.post_attention_layernorm(y)), h)
 
         hidden = self.fc(aux)
         logits: list[torch.Tensor] = []
