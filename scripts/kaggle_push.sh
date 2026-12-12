@@ -15,8 +15,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 KAGGLE="$ROOT/.venv/bin/kaggle"
 USER_NAME="${KAGGLE_USER:-$("$KAGGLE" config view 2>/dev/null | awk -F': ' '/username/ {print $2}')}"
 USER_NAME="${USER_NAME:-hassantouayouch}"
-# CODE_DATASET : si un job GPU reste en file alors que les autres passent, essayer un dataset neuf
-# (12/12/2026 : eagle-fr-code bloquait tout job GPU, sans erreur ; il se montait bien sans GPU).
+# Nom du dataset de code, modifiable avec CODE_DATASET=...
 DS_SLUG="${CODE_DATASET:-eagle-fr-src}"
 DS_ID="$USER_NAME/$DS_SLUG"
 # KERNEL=eagle-fr-train scripts/kaggle_push.sh ...  : notebook séparé (chaque version REMPLACE la sortie
