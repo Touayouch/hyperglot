@@ -15,7 +15,10 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 KAGGLE="$ROOT/.venv/bin/kaggle"
 USER_NAME="${KAGGLE_USER:-$("$KAGGLE" config view 2>/dev/null | awk -F': ' '/username/ {print $2}')}"
 USER_NAME="${USER_NAME:-hassantouayouch}"
-DS_ID="$USER_NAME/eagle-fr-code"
+# CODE_DATASET : si un job GPU reste en file alors que les autres passent, essayer un dataset neuf
+# (12/12/2026 : eagle-fr-code bloquait tout job GPU, sans erreur ; il se montait bien sans GPU).
+DS_SLUG="${CODE_DATASET:-eagle-fr-src}"
+DS_ID="$USER_NAME/$DS_SLUG"
 # KERNEL=eagle-fr-train scripts/kaggle_push.sh ...  : notebook séparé (chaque version REMPLACE la sortie
 # de la précédente : ne pas écraser un notebook dont la sortie sert de données, ex. eagle-fr-eval v10 = régénération).
 KERNEL_SLUG="${KERNEL:-eagle-fr-eval}"
@@ -36,7 +39,7 @@ COMMIT="$(git rev-parse --short HEAD)"
 mkdir -p "$WORK/ds"
 git archive --format=tar --prefix=eagle-fr/ HEAD -- . ':(exclude)results' | tar -x -C "$WORK/ds"
 cat > "$WORK/ds/dataset-metadata.json" <<EOF
-{"title": "eagle-fr-code", "id": "$DS_ID", "licenses": [{"name": "apache-2.0"}]}
+{"title": "$DS_SLUG", "id": "$DS_ID", "licenses": [{"name": "apache-2.0"}]}
 EOF
 if "$KAGGLE" datasets status "$DS_ID" >/dev/null 2>&1; then
   "$KAGGLE" datasets version -p "$WORK/ds" -m "commit $COMMIT" -r zip -q

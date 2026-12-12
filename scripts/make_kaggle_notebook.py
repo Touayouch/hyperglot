@@ -106,11 +106,11 @@ except Exception:
 """)
 
 code("""
-# --- Récupération du code (dataset Kaggle privé eagle-fr-code) ---
+# --- Récupération du code (dataset Kaggle privé eagle-fr-src) ---
 if not CODE.exists():
     found = sorted(pathlib.Path("/kaggle/input").rglob("pyproject.toml"))
     found = [p for p in found if (p.parent / "src" / "eagle_fr").exists()]
-    assert found, "Code introuvable : ajoutez le dataset eagle-fr-code."
+    assert found, "Code introuvable : ajoutez le dataset eagle-fr-src."
     shutil.copytree(found[0].parent, CODE)
 os.chdir(CODE)
 !pip install -q -e . --no-deps
