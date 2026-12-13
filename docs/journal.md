@@ -813,3 +813,27 @@ Cible : `mistralai/Ministral-3-8B-Instruct-2512-BF16`, chargée en fp16 (le T4 n
 - **Évaluation** : le target et le drafter sont sur deux GPU différents, et les embeddings n'étaient pas déplacés. Corrigé dans `eval/drafters.py`.
 - **Entraînement** : non testé, faute de données régénérées.
 - Les mémoires max affichées par Q0 et Q0b v1 étaient fausses (comparaison de texte dans `awk`). Corrigé dans Q0b.
+
+## Q0b v2, Q0c, Q0d : mémoire de l'entraînement Ministral (2026-12-08 au 12)
+
+- **Q0b v2 :** régénération OK (1 000 prompts en 41 min, 375 tok/s) et évaluation OK. Entraînement : mémoire insuffisante dans la perte, corrigé par un calcul par blocs de 256 positions.
+- **Q0c :** le premier pas passe, puis mémoire insuffisante dans l'attention TTT, corrigé par un calcul par blocs de lignes.
+- **Q0d :** 10 pas réussis avec les exemples les plus longs en premier. Maximum 14 199 Mo (GPU 0) et 14 115 Mo (GPU 1).
+
+## Régénération Ministral (2026-12-12, notebooks `eagle-fr-regen-ministral-0` et `-1`)
+
+- 22 000 réponses sur 22 500 (le dernier lot de 500 prompts anglais manque dans la partie 0).
+- Partie 1 vérifiée en entier : 99,3 % dans la bonne langue, aucune réponse vide. Partie 0 : seul le premier lot a été vérifié (99,7 % en français).
+
+## M1 : drafter Ministral, session 1 (2026-12-12/13, notebook `eagle-fr-train-m1c`)
+
+- **Attente :** environ 12 h en file entre le premier envoi et le départ. Relancer sous un autre nom n'a rien débloqué cette fois ; des tests GPU vides passaient puis restaient eux aussi en file.
+- **852 pas sur 1 250** en 10 h (environ 0,4 ex/s), arrêt propre sur le budget de temps, checkpoint sauvegardé.
+
+| Validation (1re position, 100 exemples par langue) | Départ (economize) | Pas 400 | Pas 800 | Pas 852 |
+|---|---|---|---|---|
+| Précision FR | 0,275 | 0,569 | 0,602 | 0,605 |
+| Précision EN | 0,526 | 0,549 | 0,560 | 0,561 |
+
+- **Lecture :** la précision en français fait plus que doubler, et l'anglais ne baisse pas. C'est une mesure de validation, pas un τ : l'acceptation sur MT-Bench reste à mesurer.
+- **Suite :** session 2 avec `m1_ministral_fr15k_en5k_s2.yaml` (398 pas, environ 5 h) après le retour du quota (0,95 h restante jusqu'au 2026-12-19), puis évaluation et vitesse vLLM.
