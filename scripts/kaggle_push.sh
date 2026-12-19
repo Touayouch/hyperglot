@@ -76,12 +76,17 @@ cat > "$WORK/kernel/kernel-metadata.json" <<EOF
   "language": "python",
   "kernel_type": "notebook",
   "is_private": true,
-  "enable_gpu": true,
+  "enable_gpu": $( [ "${ACCEL:-}" = none ] && echo false || echo true ),
   "enable_internet": true,
   "dataset_sources": $DS_SOURCES,
   "competition_sources": [],
   "kernel_sources": $KS_SOURCES
 }
 EOF
-"$KAGGLE" kernels push -p "$WORK/kernel" --accelerator NvidiaTeslaT4
+# ACCEL=none : notebook sans GPU (ex. envoi vers Hugging Face), ne consomme pas de quota GPU.
+if [ "${ACCEL:-}" = none ]; then
+  "$KAGGLE" kernels push -p "$WORK/kernel"
+else
+  "$KAGGLE" kernels push -p "$WORK/kernel" --accelerator NvidiaTeslaT4
+fi
 echo "Lancé : $KERNEL_ID (options : ${*:-défaut}, commit $COMMIT)"
