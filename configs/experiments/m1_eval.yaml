@@ -1,4 +1,5 @@
 # Évaluation MT-Bench FR/EN sur Ministral-3-8B : drafter M1 et baseline economize (convertie), k = 3 et 5.
+# M1 est lu dans la sortie du notebook eagle-fr-train-m1-s2 (chemin relatif cherché dans /kaggle/input).
 name: m1_eval
 target:
   model_id: mistralai/Ministral-3-8B-Instruct-2512-BF16
@@ -8,7 +9,7 @@ target:
   fp32_lm_head: false
   enable_thinking: false
 drafters:
-  - {name: m1_ministral, type: eagle3, path: /kaggle/working/train/m1_ministral_fr15k_en5k/drafter, device: "cuda:1"}
+  - {name: m1_ministral, type: eagle3, path: m1_ministral_fr15k_en5k/drafter, device: "cuda:1"}
   - {name: b1_economize, type: eagle3, path: /kaggle/working/drafters/economize_ministral, device: "cuda:1"}
 datasets: [mt_bench_fr, mt_bench_en]
 k: [3, 5]
