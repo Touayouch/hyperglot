@@ -41,7 +41,7 @@ Décisions, problèmes et vérifications, avec la date. Ce qui n'est pas sûr es
 
 Recherche web, API Hugging Face (environ 2 000 modèles « eagle3 / speculator / drafter » passés en revue) et GitHub.
 
-**Conclusion : aucun projet ne fait la même chose** (drafters EAGLE-3 français pour Qwen3, étude systématique, recette à 0 €). Mais deux travaux recouvrent une partie de notre hypothèse principale, et il **faut les citer** :
+**Conclusion : aucun projet ne fait la même chose** (drafters EAGLE-3 français pour Qwen3, étude systématique, sur GPU gratuits). Mais deux travaux recouvrent une partie de notre hypothèse principale, et il **faut les citer** :
 
 1. **`SwitchXDDD/multilingual-eagle3-qwen3-8b`** (juin 2026, Apache-2.0) : drafter EAGLE-3 pour Qwen3-8B en **hindi / gujarati / anglais**. **Même mécanisme que notre E1** : le draft vocab anglais de 32k ne couvre qu'environ 50 % des tokens indiens. Ils reconstruisent le vocab sur des données multilingues, et observent que τ suit la couverture (**r = +0,95 sur 8 langues**). Données : environ 2 100 exemples FLORES régénérés par la cible.
    - **Limites qu'ils signalent** : forte **régression en anglais** (τ 2,37 → 1,40), un seul domaine, petit jeu de données, un seul seed.
@@ -317,7 +317,7 @@ Résultats dans `results/b1_check_*`, `results/e0_baselines_qwen3_1p7b/` et `res
 - **vLLM 0.34, tensor parallel 2, fp16 : OK.** Format HF accepté directement, sans le mode « mistral ». **666 tok/s en FR et 716 tok/s en EN** (batch 80, 256 tokens). Pour la phase 3 : 20k réponses × environ 500 tokens ≈ 10 M tokens, soit **environ 4 à 5 h** de régénération.
 - **Risque identifié pour la phase 4 (entraînement)** : il reste environ 5,5 Go par GPU après le target. Une tête EAGLE-3 de taille standard pour hidden 4096 (MLP 14 336, lm_head 32k) fait environ 0,4B paramètres, soit environ 7 Go en fp32 avec Adam : **ça ne tient pas tel quel**. Pistes : Adam 8 bits, MLP plus étroit, poids du drafter en fp16 avec master fp32 partiel, ou gradient checkpointing côté drafter. À trancher au début de la phase 4.
 
-**Conclusion : Ministral 3 8B est faisable à 0 € sur Kaggle**, pour l'évaluation et la régénération, et probablement pour l'entraînement moyennant une optimisation de la mémoire.
+**Conclusion : Ministral 3 8B est faisable sur Kaggle (2 × T4)**, pour l'évaluation et la régénération, et probablement pour l'entraînement moyennant une optimisation de la mémoire.
 
 ---
 
