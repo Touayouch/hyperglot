@@ -16,6 +16,8 @@ All drafters are in one Hugging Face repository, [`Hassan-touayouch/hyperglot`](
 
 ## Results
 
+![Speed-up of Qwen3-4B with public drafters and Hyperglot](docs/figures/speed.png)
+
 Speed-up over the target alone, with vLLM 0.35 on Tesla T4 GPUs (fp16, greedy, 40 MT-Bench prompts per language, 256 new tokens).
 
 **Qwen3-4B, 1 × T4**
