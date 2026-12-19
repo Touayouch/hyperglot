@@ -20,7 +20,7 @@ Décisions, problèmes et vérifications, avec la date. Ce qui n'est pas sûr es
   - **Format :** propre au moteur CPU « LOCO » (tenseurs `mtp.*`, binaire non public). Ce n'est pas un checkpoint EAGLE-3 standard.
   - **Licence :** LFM Open License v1.0.
   - **Mesures :** acceptation « ~60 % EN, ~48-60 % FR ». Aucun chiffre par position, aucune étude d'ablation.
-  - **Impact :** il valide l'idée du vocabulaire FR+EN, mais il n'y a pas de comparaison contrôlée. **À citer.** Notre positionnement tient toujours : Qwen3, format standard, ablations (taille, mélange, vocabulaire, from scratch), recette à 0 €.
+  - **Impact :** il valide l'idée du vocabulaire FR+EN, mais il n'y a pas de comparaison contrôlée. **À citer.** Notre positionnement tient toujours : Qwen3, format standard, ablations (taille, mélange, vocabulaire, from scratch), entraînement sur GPU gratuits.
 
 ### Quickscale AI (2026-04-24) — vérifié
 
