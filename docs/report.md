@@ -1,10 +1,10 @@
-# Hyperglot — Adapter un drafter EAGLE-3 au français
+# Hyperglot — Adapter les drafters EAGLE-3 à d'autres langues que l'anglais
 
-Rapport du projet, version du 2026-11-30. Il sert aussi de brouillon d'article. Le détail de chaque run (dates, incidents, décisions) est dans [journal.md](journal.md).
+Rapport du projet, version du 2026-12-20. Il sert aussi de brouillon d'article. Le détail de chaque run (dates, incidents, décisions) est dans [journal.md](journal.md).
 
 ## Résumé
 
-Les drafters EAGLE-3 publics sont entraînés presque uniquement en anglais. Sur Qwen3-4B, ils acceptent **29 à 45 % de tokens en moins en français** qu'en anglais. Les drafters publics comparés ici sont AngelSlim et WhiFlash.
+Les drafters EAGLE-3 publics sont entraînés presque uniquement en anglais. Sur Qwen3-4B, ils acceptent **29 à 45 % de tokens en moins en français** qu'en anglais (AngelSlim et WhiFlash), et le même écart apparaît en allemand.
 
 Nous montrons que la cause principale est le **draft vocab**. Les 32 000 tokens que le drafter peut proposer ne couvrent que **82 %** des tokens des réponses françaises de Qwen3-4B, contre 98 % en anglais. Le reste ne peut jamais être proposé.
 
@@ -18,9 +18,12 @@ Ce drafter donne les résultats suivants :
 
 - **τ en français** : +74 % sur MT-Bench, et en anglais +27 % (k = 5, face à AngelSlim).
 - **Tâches non vues à l'entraînement** : +57 % en traduction EN → FR et +67 % en résumé français.
-- **Vitesse réelle avec vLLM sur un T4** :
-  - en français, la génération est **2,57 fois plus rapide** que sans drafter, contre 1,60 avec AngelSlim ;
-  - en batch 8, AngelSlim *ralentit* le français (×0,92), alors qu'E4b reste à ×1,45.
+- **Vitesse réelle avec vLLM 0.35 sur un T4** :
+  - en français, la génération est **1,91 fois plus rapide** que sans drafter. Les drafters publics testés, dont les plus récents de DeepSeek, font entre ×1,19 et ×1,47 ;
+  - en batch 8, aucun drafter public n'accélère le français (×0,93 à ×1,00), alors qu'E4b reste à ×1,48 ;
+  - en anglais, DeepSeek DSpark et WhiFlash restent plus rapides qu'E4b.
+
+La même recette, sans aucun réglage, donne **+72 % de τ en allemand** (Qwen3-4B) et **+43 % en français sur une deuxième cible, Ministral-3-8B** (×1,60 en vitesse, contre ×1,11 pour le drafter public).
 
 ## 1. Contexte
 
@@ -37,6 +40,8 @@ Le drafter ne prédit que dans un **draft vocab** réduit (32k tokens sur 152k),
 - **Q5.** Le gain se voit-il en vitesse réelle ?
 - **Q6.** Le gain se généralise-t-il à d'autres tâches ?
 - **Q7.** La méthode marche-t-elle pour une autre langue, l'allemand ?
+- **Q8.** Fait-elle mieux que les drafters publics les plus récents ?
+- **Q9.** Marche-t-elle sur une autre cible, Ministral-3-8B ?
 
 ## 2. Protocole
 
@@ -161,7 +166,7 @@ Nous publions **E4b** plutôt qu'E4. Il n'est que 2,3 % sous E4 en français, ma
 
 ### 3.7 Vitesse réelle avec vLLM (Q5)
 
-Réglages : vLLM 0.34.0, 1 × T4, fp16, k = 3, MT-Bench 1er tour, 40 questions par langue, 256 tokens.
+Réglages : vLLM 0.34.0, 1 × T4, fp16, k = 3, MT-Bench 1er tour, 40 questions par langue, 256 tokens. La comparaison avec tous les drafters publics, refaite avec vLLM 0.35, est au §3.10.
 
 | tokens/s (gain) | FR batch 1 | EN batch 1 | FR batch 8 | EN batch 8 |
 |---|---|---|---|---|
@@ -213,13 +218,56 @@ Vitesse réelle en allemand (vLLM, mêmes réglages qu'au §3.7 : 1 × T4, k = 3
 
 Comme en français, un drafter anglais **ralentit** l'allemand en batch 8, alors que le drafter adapté reste rentable. En anglais, DE1 atteint 52,7 tok/s en batch 1 et 234,2 en batch 8, soit le niveau d'E4b (52,1 et 228,7).
 
+### 3.10 Face aux drafters publics récents (Q8)
+
+Depuis le début du projet, DeepSeek a publié deux drafters pour Qwen3-4B (juin 2026) : un EAGLE-3 entraîné avec un TTT sur 7 pas, et un drafter DSpark qui propose un bloc de 7 tokens. Nous les mesurons avec le protocole du §3.7, mais avec **vLLM 0.35**. La cible seule y est plus rapide (26,5 tok/s en français contre 19,3 avec vLLM 0.34), donc tous les gains relatifs baissent.
+
+| Gain face à la cible seule | FR batch 1 | FR batch 8 | EN batch 1 | EN batch 8 |
+|---|---|---|---|---|
+| AngelSlim (EAGLE-3, k = 3) | ×1,19 | ×0,93 | ×1,70 | ×1,37 |
+| WhiFlash (EAGLE-3, k = 3, NC) | ×1,26 | ×1,00 | ×2,11 | **×1,76** |
+| DeepSeek EAGLE-3 ttt7 (k = 3) | ×1,22 | ×0,98 | ×1,55 | ×1,24 |
+| DeepSeek DSpark (bloc 7) | ×1,47 | ×0,94 | **×2,42** | ×1,50 |
+| **E4b** | **×1,91** | **×1,48** | ×2,02 | ×1,64 |
+
+- **En français, E4b est le plus rapide dans les deux cas.** En batch 8, aucun drafter public ne fait mieux que la cible seule.
+- **En anglais, DSpark (batch 1) et WhiFlash (batch 8) font mieux qu'E4b.** Notre recette sacrifie un peu d'anglais pour le français.
+- Le τ de DSpark en français (2,17) reste loin de son τ en anglais (3,38) : le même écart de langue touche aussi les architectures récentes.
+- Avec k = 7, DeepSeek EAGLE-3 est plus lent qu'avec k = 3. Sa configuration nomme une architecture que vLLM 0.35 ne connaît pas ; nous l'avons renommée en `Eagle3Qwen3ForCausalLM`, sans toucher aux poids.
+- Le drafter DFlash de z-lab (5 couches) ne tient pas en mémoire à côté de Qwen3-4B sur un T4 de 16 Go. Il n'est pas mesuré.
+- En batch 1, les 40 textes par langue sont identiques à ceux de la cible seule pour tous les drafters.
+
+### 3.11 Deuxième cible : Ministral-3-8B (Q9)
+
+Même recette qu'E4b (15 000 FR + 5 000 EN régénérés par la cible, vocab V-MIX), en partant du drafter public **economize** (Apache 2.0). Ministral en fp16 occupe les deux T4, ce qui impose deux contraintes :
+- le MLP du drafter est **gelé**, sinon l'optimiseur ne tient pas sur le GPU ;
+- l'entraînement prend **14,5 h** en deux sessions Kaggle, avec reprise depuis un checkpoint.
+
+| τ, MT-Bench | economize | **M1** |
+|---|---|---|
+| FR, k = 3 | 1,359 | **1,945 (+43 %)** |
+| FR, k = 5 | 1,374 | **2,029 (+48 %)** |
+| EN, k = 3 | 1,903 | 1,970 (+4 %) |
+| EN, k = 5 | 1,968 | 2,066 (+5 %) |
+
+Vitesse réelle (vLLM 0.35, 2 × T4 en parallélisme de tenseur, k = 3, 40 questions par langue) :
+
+| Gain face à la cible seule | FR batch 1 | FR batch 8 | EN batch 1 | EN batch 8 |
+|---|---|---|---|---|
+| economize | ×1,11 | ×0,82 | ×1,54 | ×1,16 |
+| **M1** | **×1,60** | **×1,15** | **×1,61** | **×1,22** |
+
+- La méthode marche sur une deuxième cible : +43 % de τ en français, et un léger gain en anglais.
+- Comme sur Qwen3-4B, le drafter public **ralentit** le français en batch 8 (×0,82).
+- Le gain est plus faible que sur Qwen3-4B (+74 %). Le MLP gelé en est probablement la cause principale, mais nous ne l'avons pas vérifié.
+
 ## 4. Limites
 
-- **Une seule cible.** Nous n'avons testé que Qwen3-4B, en mode non-thinking. Une deuxième langue et une deuxième cible sont prévues : allemand, Qwen3-8B.
+- **Deux cibles seulement.** Qwen3-4B (en mode non-thinking) et Ministral-3-8B, sur des GPU T4. Le drafter de Ministral a été entraîné avec son MLP gelé.
 - **Arrondis fp16.**
   - Le décodage spéculatif est sans perte en arithmétique exacte. En fp16 sur T4, environ 30 textes sur 40 sont identiques à la génération normale.
   - Les écarts tombent sur les mêmes prompts et aux mêmes positions quel que soit le drafter. Ils viennent de quasi-égalités de l'argmax (écart top-1 − top-2 < 0,05 dans 38 cas sur 38 vérifiés), pas du drafter.
-- **Vitesse.** Elle n'est mesurée que sur un T4 et en batch 1 et 8. Les batchs 32 à 64 et les modèles quantifiés restent à mesurer.
+- **Vitesse.** Elle n'est mesurée que sur des T4 et en batch 1 et 8. Les batchs 32 à 64, les GPU récents et les modèles quantifiés restent à mesurer. Les gains relatifs dépendent aussi de la version de vLLM (§3.10).
 - **Décodage greedy uniquement.** Le gain avec échantillonnage (température > 0) n'est pas mesuré.
 - **Couverture (§3.2).** Elle est mesurée en partie sur un corpus proxy, et nos vocabs sont construits sur la même distribution que le test. La comparaison juste est entre V-EN et V-MIX.
 - **MT-Bench FR est une traduction.** Elle peut être moins naturelle qu'un vrai corpus français.
@@ -234,18 +282,22 @@ Comme en français, un drafter anglais **ralentit** l'allemand en batch 8, alors
 - *Speculative Decoding Across Languages* (arXiv 2605.30580) et *The Disparate Impacts of Speculative Decoding* (arXiv 2510.02128) constatent une acceptation plus faible hors de l'anglais. Ils ne touchent pas au vocab.
 - **Issue vLLM #50158** (commentaire du 1er août 2026) : un vocab 32k public couvre 19,4 % des sorties en russe. C'est le même diagnostic que le nôtre, fait de façon informelle et sans correctif.
 - **Kolibri-1 EAGLE3** : drafter anglais/allemand avec un vocab fixe.
+- **AdaSpec** (AAAI 2026) entraîne des drafters propres à chaque langue, sur des données générées par la cible et avec un vocab adapté, pour 7 langues. **C'est le travail le plus proche du nôtre** : l'idée d'un drafter par langue, entraîné sur les sorties de la cible, n'est donc pas nouvelle.
+- **Issue vLLM #71515** et le dépôt **ahlag/spec-decode-cjk** (décembre 2026) signalent le même plafond de vocab pour le chinois, le japonais et le coréen.
+- **DynaSpec** (arXiv 2510.13847) et **EvoSpec** (arXiv 2605.27390) adaptent le vocab ou le drafter en cours d'utilisation, sans viser une langue.
+- **DFlash** (z-lab) et **DSpark** (DeepSeek) proposent un bloc de tokens en une passe. Ils sont mesurés au §3.10.
 
-**Ce qui est nouveau, à notre connaissance :**
+**Ce que ce travail ajoute, à notre connaissance :**
 
-1. la mesure systématique du plafond de couverture et son lien avec τ ;
-2. la greffe d'un vocab bilingue sur un drafter déjà entraîné ;
-3. l'ablation à recette égale entre vocab et mélange ;
-4. la vitesse réelle sous charge avec vLLM ;
-5. des ressources ouvertes pour le français.
+1. des drafters **au format EAGLE-3 standard**, chargés tels quels par vLLM, avec les poids ouverts (Apache 2.0) ;
+2. une adaptation **par greffe du vocab sur un drafter public déjà entraîné**, sans repartir de zéro, pour quelques heures de GPU gratuit ;
+3. l'ablation à recette égale entre vocab et mélange de langues (§3.5) ;
+4. la **vitesse réelle sous charge** avec vLLM, face aux drafters publics les plus récents (§3.10) ;
+5. la même recette sur une deuxième langue et une deuxième cible, sans réglage (§3.9, §3.11).
 
 ## 6. Coût
 
-- **Drafter final** : environ 7 h d'entraînement sur 2 × T4 (Kaggle).
+- **Drafter final** : environ 7 h d'entraînement sur 2 × T4 (Kaggle) pour Qwen3-4B, 14,5 h pour Ministral-3-8B.
 - **Données régénérées** : générées une seule fois, elles sont réutilisables pour tout nouveau drafter de Qwen3-4B.
 - Le temps GPU de chaque run est noté dans [journal.md](journal.md).
 
@@ -253,13 +305,14 @@ Comme en français, un drafter anglais **ralentit** l'allemand en batch 8, alors
 
 - **Configs** : `configs/experiments/` (E4b : `e4b_vocab_mix_qwen3_4b.yaml`, évaluation : `e4b_eval_qwen3_4b.yaml`).
 - **Résultats bruts** : `results/` (un JSON par run et par jeu), avec `results/summary.csv`.
-- **Vitesse** : `scripts/vllm_speed.py`.
-- **Tests** : `pytest` (41 tests, sur CPU).
+- **Vitesse** : `scripts/vllm_speed.py` ; comparaison avec les drafters publics : `scripts/kaggle_compare_qwen3_4b.sh` et `_b.sh`.
+- **Ministral** : `m1_ministral_fr15k_en5k.yaml` (et `_s2` pour la reprise), `scripts/kaggle_m1_eval.sh`, `scripts/kaggle_m1_speed.sh`.
+- **Tests** : `pytest` (59 tests, sur CPU).
 
 ## Crédits
 
-- Qwen3 (Alibaba, Apache 2.0) ;
-- AngelSlim (Tencent, Apache 2.0) ;
+- Qwen3 (Alibaba, Apache 2.0) ; Ministral 3 (Mistral AI, Apache 2.0) ;
+- AngelSlim (Tencent, Apache 2.0) ; economize (Apache 2.0) ;
 - EAGLE-3 (Li et al., 2025) ;
 - vLLM ;
 - `angeluriot/french_instruct`, UltraChat 200k, WMT14, OrangeSum, MT-Bench.
