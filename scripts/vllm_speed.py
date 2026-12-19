@@ -85,6 +85,7 @@ def main() -> None:
     ap.add_argument("--target", default="Qwen/Qwen3-4B")
     ap.add_argument("--drafter", help="dossier ou dépôt HF du drafter EAGLE-3 ; absent = cible seule")
     ap.add_argument("--k", type=int, default=3)
+    ap.add_argument("--revision", help="branche ou commit du dépôt du drafter (ex. qwen3-4b pour Hassan-touayouch/hyperglot)")
     ap.add_argument("--method", default="eagle3", choices=["eagle3", "dflash", "dspark"],
                     help="type de drafter pour vLLM (dflash : z-lab ; dspark : DeepSeek dflash_*)")
     ap.add_argument("--n-per-lang", type=int, default=80)
@@ -108,6 +109,7 @@ def main() -> None:
     res: dict = {
         "name": args.name, "target": args.target, "drafter": args.drafter, "k": args.k if args.drafter else None,
         "method": args.method if args.drafter else None,
+        "revision": args.revision,
         "vllm": vllm.__version__, "torch": torch.__version__, "gpu": torch.cuda.get_device_name(0),
         "max_new_tokens": args.max_new_tokens, "runs": {},
     }
@@ -116,6 +118,8 @@ def main() -> None:
               disable_log_stats=False, seed=0)
     if args.drafter:
         kw["speculative_config"] = {"method": args.method, "model": args.drafter, "num_speculative_tokens": args.k}
+        if args.revision:
+            kw["speculative_config"]["revision"] = args.revision
     t0 = time.time()
     try:
         llm = LLM(**kw)
