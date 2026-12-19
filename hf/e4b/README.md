@@ -23,7 +23,7 @@ tags:
 
 Public EAGLE-3 drafters are trained almost only on English. On French text they lose about a third of their acceptance length. This drafter fixes that while keeping English speed.
 
-**Résumé en français.** Ce drafter EAGLE-3 accélère Qwen3-4B en français, avec vLLM. Il est **2,6 fois plus rapide** que la génération normale en français, contre 1,6 fois pour le drafter public d'origine. Sur MT-Bench, il accepte **+74 % de tokens par cycle en français** et +27 % en anglais. La sortie du modèle ne change pas.
+**Résumé en français.** Ce drafter EAGLE-3 accélère Qwen3-4B en français, avec vLLM. Il est **1,9 fois plus rapide** que la génération normale en français (vLLM 0.35, T4), contre 1,2 à 1,5 fois pour les drafters publics testés (AngelSlim, WhiFlash, DeepSeek). Sur MT-Bench, il accepte **+74 % de tokens par cycle en français** et +27 % en anglais. La sortie du modèle ne change pas.
 
 ## Usage (vLLM)
 
@@ -45,22 +45,27 @@ out = llm.chat([{"role": "user", "content": "Explique la photosynthèse en trois
 print(out[0].outputs[0].text)
 ```
 
-Tested with vLLM 0.34.0 on a Tesla T4 (fp16). Use `num_speculative_tokens` 3 for small GPUs and 3 to 5 elsewhere.
+Tested with vLLM 0.34.0 and 0.35.0 on a Tesla T4 (fp16). Use `num_speculative_tokens` 3 for small GPUs and 3 to 5 elsewhere.
 
 ## Results
 
-### Real speed (vLLM 0.34.0, 1 × T4, fp16, k = 3)
+### Real speed against public Qwen3-4B drafters (vLLM 0.35.0, 1 × T4, fp16)
 
-40 MT-Bench first-turn prompts per language, 256 new tokens, greedy.
+40 MT-Bench first-turn prompts per language, 256 new tokens, greedy. Speed-up over Qwen3-4B alone, which runs at 26.5 tok/s (French) and 26.4 tok/s (English) at batch 1, and 157.6 / 145.2 tok/s at batch 8.
 
-| | Base (no drafter) | AngelSlim drafter | **This drafter** |
-|---|---|---|---|
-| French, batch 1 | 19.3 tok/s | 30.9 tok/s (×1.60) | **49.5 tok/s (×2.57)** |
-| English, batch 1 | 19.0 tok/s | 44.0 tok/s (×2.32) | **52.1 tok/s (×2.75)** |
-| French, batch 8 | 154.6 tok/s | 141.9 tok/s (×0.92) | **224.6 tok/s (×1.45)** |
-| English, batch 8 | 141.4 tok/s | 192.1 tok/s (×1.36) | **228.7 tok/s (×1.62)** |
+| Drafter | French, batch 1 | French, batch 8 | English, batch 1 | English, batch 8 |
+|---|---|---|---|---|
+| [AngelSlim](https://huggingface.co/AngelSlim/Qwen3-4B_eagle3) (EAGLE-3, k = 3) | ×1.19 | ×0.93 | ×1.70 | ×1.37 |
+| [WhiFlash](https://huggingface.co/WhiFlash/Qwen3-4B-EAGLE3) (EAGLE-3, k = 3, non-commercial) | ×1.26 | ×1.00 | ×2.11 | **×1.76** |
+| [DeepSeek EAGLE-3 ttt7](https://huggingface.co/deepseek-ai/eagle3_qwen3_4b_ttt7) (k = 3)¹ | ×1.22 | ×0.98 | ×1.55 | ×1.24 |
+| [DeepSeek DSpark block 7](https://huggingface.co/deepseek-ai/dflash_qwen3_4b_block7) (k = 7) | ×1.47 | ×0.94 | **×2.42** | ×1.50 |
+| **This drafter** (EAGLE-3, k = 3) | **×1.91** (50.6 tok/s) | **×1.48** | ×2.02 | ×1.64 |
 
-At batch 8 in French, the English drafter is *slower* than no drafter. This one stays faster.
+- **In French, this drafter is the fastest at both batch sizes.** At batch 8 the other drafters bring no gain or slow the model down.
+- **In English, DeepSeek DSpark (batch 1) and WhiFlash (batch 8) are faster.**
+- ¹ DeepSeek EAGLE-3 with k = 7 was slower than with k = 3. Its config names an architecture that vLLM 0.35 does not know; we renamed it to vLLM's `Eagle3Qwen3ForCausalLM` (weights unchanged).
+- [z-lab DFlash](https://huggingface.co/z-lab/Qwen3-4B-DFlash-b16) did not fit in memory next to Qwen3-4B on a 16 GB T4.
+- With vLLM 0.34.0, Qwen3-4B alone was slower (19.3 tok/s in French), so the same drafter gave ×2.57 in French at batch 1.
 
 ### Acceptance length τ (MT-Bench, 80 prompts × 2 turns, 256 tokens)
 
