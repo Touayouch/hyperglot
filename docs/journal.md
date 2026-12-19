@@ -837,3 +837,50 @@ Cible : `mistralai/Ministral-3-8B-Instruct-2512-BF16`, chargée en fp16 (le T4 n
 
 - **Lecture :** la précision en français fait plus que doubler, et l'anglais ne baisse pas. C'est une mesure de validation, pas un τ : l'acceptation sur MT-Bench reste à mesurer.
 - **Suite :** session 2 avec `m1_ministral_fr15k_en5k_s2.yaml` (398 pas, environ 5 h) après le retour du quota (0,95 h restante jusqu'au 2026-12-19), puis évaluation et vitesse vLLM.
+
+## M1 : session 2, évaluation et vitesse (2026-12-19, notebooks `eagle-fr-train-m1-s2`, `eagle-fr-eval-m1`, `eagle-fr-speed-m1`)
+
+- **Reprise** depuis le checkpoint de la session 1 : 1 250 pas sur 1 250 en 265 min, `terminé=True`. Validation finale (1re position) : FR 0,613, EN 0,564 (départ economize : 0,275 / 0,526).
+- **τ (notre évaluateur, MT-Bench, 80 questions × 2 tours, 256 tokens)** :
+
+| τ | economize | **M1** |
+|---|---|---|
+| FR, k = 3 | 1,359 [1,314 ; 1,412] | **1,945** [1,866 ; 2,034] |
+| FR, k = 5 | 1,374 [1,325 ; 1,432] | **2,029** [1,932 ; 2,136] |
+| EN, k = 3 | 1,903 [1,827 ; 1,983] | **1,970** [1,891 ; 2,051] |
+| EN, k = 5 | 1,968 [1,879 ; 2,062] | **2,066** [1,969 ; 2,168] |
+
+- **Vitesse vLLM 0.35** (2 × T4, TP = 2, fp16, k = 3, 40 questions par langue) :
+
+| tok/s (gain) | FR batch 1 | FR batch 8 | EN batch 1 | EN batch 8 |
+|---|---|---|---|---|
+| Ministral seul | 25,9 | 170,1 | 26,0 | 165,4 |
+| economize | 28,7 (×1,11) | 140,2 (×0,82) | 40,1 (×1,54) | 191,5 (×1,16) |
+| **M1** | **41,3 (×1,60)** | **196,2 (×1,15)** | **41,9 (×1,61)** | **201,1 (×1,22)** |
+
+- En batch 1, les 40 textes par langue sont identiques à ceux de la cible seule, pour les deux drafters.
+- Gain plus faible que sur Qwen3-4B, probablement à cause du MLP gelé (contrainte mémoire du T4).
+
+## Comparaison avec les drafters publics récents de Qwen3-4B (2026-12-19, notebooks `eagle-fr-compare-qwen3-4b` et `-b`)
+
+- Même protocole que la phase 5, avec **vLLM 0.35** (1 × T4, fp16, 40 questions par langue). Le modèle seul y est plus rapide qu'avec vLLM 0.34 (26,5 contre 19,3 tok/s en FR), donc les gains relatifs baissent par rapport au §3.7.
+
+| Gain | FR batch 1 | FR batch 8 | EN batch 1 | EN batch 8 |
+|---|---|---|---|---|
+| AngelSlim | ×1,19 | ×0,93 | ×1,70 | ×1,37 |
+| WhiFlash | ×1,26 | ×1,00 | ×2,11 | **×1,76** |
+| DeepSeek EAGLE-3 ttt7, k = 3 | ×1,22 | ×0,98 | ×1,55 | ×1,24 |
+| DeepSeek DSpark (block 7, k = 7) | ×1,47 | ×0,94 | **×2,42** | ×1,50 |
+| **E4b** | **×1,91** | **×1,48** | ×2,02 | ×1,64 |
+
+- **Conclusion :** E4b est le plus rapide en français dans les deux cas. En anglais, DSpark (batch 1) et WhiFlash (batch 8) font mieux.
+- DeepSeek EAGLE-3 : architecture `Qwen3Eagle3Model` inconnue de vLLM 0.35, renommée en `Eagle3Qwen3ForCausalLM` (poids inchangés, 5 couches auxiliaires). k = 7 est plus lent que k = 3.
+- z-lab DFlash (5 couches) : ne tient pas en mémoire à côté de Qwen3-4B sur un T4, même à 0,93 et contexte 2 048.
+- Option `--method` (eagle3, dflash, dspark) ajoutée à `scripts/vllm_speed.py`.
+
+## Nouveau nom et dépôt Hugging Face unique (2026-12-19)
+
+- Le projet s'appelle **Hyperglot** : paquet et commande `hyperglot`, distribution `hyperglot-spec`, dépôt GitHub `Touayouch/hyperglot`. Les anciens notebooks Kaggle gardent leurs noms `eagle-fr-*`.
+- **Hugging Face : un seul dépôt `Hassan-touayouch/hyperglot`, un drafter par branche** (`qwen3-4b`, `qwen3-4b-de`, `ministral-3-8b`). vLLM choisit la branche avec `"revision"` dans `--speculative-config` ; notre code accepte `dépôt@branche`.
+- Envoi des poids depuis Kaggle (notebook `hyperglot-hf-upload`, sans GPU), avec un jeton limité à ce dépôt, supprimé juste après : l'envoi depuis le PC plafonne à environ 7 Ko/s.
+- Readme réécrit (court, en anglais), licence Apache 2.0 ajoutée, ancien cahier des charges retiré du dépôt.
