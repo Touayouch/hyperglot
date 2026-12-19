@@ -85,6 +85,8 @@ def main() -> None:
     ap.add_argument("--target", default="Qwen/Qwen3-4B")
     ap.add_argument("--drafter", help="dossier ou dépôt HF du drafter EAGLE-3 ; absent = cible seule")
     ap.add_argument("--k", type=int, default=3)
+    ap.add_argument("--method", default="eagle3", choices=["eagle3", "dflash", "dspark"],
+                    help="type de drafter pour vLLM (dflash : z-lab ; dspark : DeepSeek dflash_*)")
     ap.add_argument("--n-per-lang", type=int, default=80)
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 8])
@@ -105,6 +107,7 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     res: dict = {
         "name": args.name, "target": args.target, "drafter": args.drafter, "k": args.k if args.drafter else None,
+        "method": args.method if args.drafter else None,
         "vllm": vllm.__version__, "torch": torch.__version__, "gpu": torch.cuda.get_device_name(0),
         "max_new_tokens": args.max_new_tokens, "runs": {},
     }
@@ -112,7 +115,7 @@ def main() -> None:
               tensor_parallel_size=args.tp,
               disable_log_stats=False, seed=0)
     if args.drafter:
-        kw["speculative_config"] = {"method": "eagle3", "model": args.drafter, "num_speculative_tokens": args.k}
+        kw["speculative_config"] = {"method": args.method, "model": args.drafter, "num_speculative_tokens": args.k}
     t0 = time.time()
     try:
         llm = LLM(**kw)
