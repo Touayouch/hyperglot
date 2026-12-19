@@ -196,7 +196,8 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("config", help="écrire train.yaml et eval.yaml (recette Hyperglot)")
     p.add_argument("--dir", required=True)
     p.add_argument("--target", required=True)
-    p.add_argument("--init", default="scratch", help="drafter EAGLE-3 de départ pour ce modèle (dépôt HF), ou scratch")
+    p.add_argument("--init", default="scratch",
+                   help="drafter EAGLE-3 de départ pour ce modèle (dépôt HF, ou dépôt@branche), ou scratch")
     p.add_argument("--keep-vocab", action="store_true", help="garder le draft vocab du drafter de départ")
     p.add_argument("--n-train", type=int, default=-1, help="nb d'exemples d'entraînement (défaut : tous)")
     p.add_argument("--extra-regen", nargs="*", default=[], help="réponses anglaises générales à mélanger")

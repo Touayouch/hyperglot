@@ -51,3 +51,11 @@ def test_load_alternative_prefix(tiny_model, tmp_path):
     loaded = load_eagle3(tmp_path)
     assert torch.equal(loaded.t2d, head.t2d)
     assert torch.equal(loaded.midlayer.self_attn.q_proj.weight, head.midlayer.self_attn.q_proj.weight)
+
+
+def test_split_revision():
+    from hyperglot.model.io import split_revision
+
+    assert split_revision("Hassan-touayouch/hyperglot@qwen3-4b") == ("Hassan-touayouch/hyperglot", "qwen3-4b")
+    assert split_revision("AngelSlim/Qwen3-4B_eagle3") == ("AngelSlim/Qwen3-4B_eagle3", None)
+    assert split_revision("Hassan-touayouch/hyperglot@qwen3-4b", "main") == ("Hassan-touayouch/hyperglot@qwen3-4b", "main")

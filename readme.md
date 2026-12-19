@@ -6,11 +6,13 @@ Public EAGLE-3 drafters are trained almost only on English. In other languages t
 
 ## Models
 
-| Target | Languages | Drafter |
+All drafters are in one Hugging Face repository, [`Hassan-touayouch/hyperglot`](https://huggingface.co/Hassan-touayouch/hyperglot), one per branch.
+
+| Target | Languages | Branch (`revision`) |
 |---|---|---|
-| [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | French, English | [`Hassan-touayouch/hyperglot-qwen3-4b`](https://huggingface.co/Hassan-touayouch/hyperglot-qwen3-4b) |
-| [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | German | `Hassan-touayouch/hyperglot-qwen3-4b-de` |
-| [Ministral-3-8B-Instruct-2512](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-BF16) | French, English | `Hassan-touayouch/hyperglot-ministral-3-8b` |
+| [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | French, English | `qwen3-4b` |
+| [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | German | `qwen3-4b-de` |
+| [Ministral-3-8B-Instruct-2512](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-BF16) | French, English | `ministral-3-8b` |
 
 ## Results
 
@@ -42,8 +44,10 @@ Methods, ablations and confidence intervals are in [docs/report.md](docs/report.
 ```bash
 pip install vllm
 vllm serve Qwen/Qwen3-4B \
-  --speculative-config '{"method": "eagle3", "model": "Hassan-touayouch/hyperglot-qwen3-4b", "num_speculative_tokens": 3}'
+  --speculative-config '{"method": "eagle3", "model": "Hassan-touayouch/hyperglot", "revision": "qwen3-4b", "num_speculative_tokens": 3}'
 ```
+
+For another drafter, change the target model and the `revision`.
 
 ## Train a drafter on your own data
 
@@ -53,7 +57,7 @@ The `hyperglot` command trains a drafter on your own prompts (support tickets, R
 pip install -e .
 hyperglot prepare --prompts my_prompts.jsonl --out project/
 hyperglot regen   --dir project/ --target Qwen/Qwen3-4B
-hyperglot config  --dir project/ --target Qwen/Qwen3-4B --init Hassan-touayouch/hyperglot-qwen3-4b --keep-vocab
+hyperglot config  --dir project/ --target Qwen/Qwen3-4B --init Hassan-touayouch/hyperglot@qwen3-4b --keep-vocab
 hyperglot train   --dir project/
 hyperglot eval    --dir project/
 ```

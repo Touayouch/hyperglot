@@ -48,7 +48,15 @@ def _resolve(path_or_repo: str | Path, revision: str | None = None) -> Path:
             return hits[0]
     from huggingface_hub import snapshot_download
 
-    return Path(snapshot_download(str(path_or_repo), revision=revision, allow_patterns=["*.json", "*.safetensors", "*.bin"]))
+    repo, revision = split_revision(str(path_or_repo), revision)
+    return Path(snapshot_download(repo, revision=revision, allow_patterns=["*.json", "*.safetensors", "*.bin"]))
+
+
+def split_revision(repo: str, revision: str | None = None) -> tuple[str, str | None]:
+    """"dépôt@branche" -> ("dépôt", "branche"), ex. "Hassan-touayouch/hyperglot@qwen3-4b" : un dépôt, un drafter par branche."""
+    if revision is None and "@" in repo:
+        repo, revision = repo.rsplit("@", 1)
+    return repo, revision
 
 
 def load_eagle3(path_or_repo: str | Path, revision: str | None = None, dtype: torch.dtype = torch.float32) -> Eagle3Head:

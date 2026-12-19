@@ -21,7 +21,7 @@ hyperglot prepare --prompts mes_requetes.jsonl --out projet/
 hyperglot regen --dir projet/ --target Qwen/Qwen3-4B --python /chemin/vers/python-avec-vllm
 
 # 3. Configuration (recette Hyperglot) à partir d'un drafter existant pour ce modèle
-hyperglot config --dir projet/ --target Qwen/Qwen3-4B --init Hassan-touayouch/hyperglot-qwen3-4b --keep-vocab
+hyperglot config --dir projet/ --target Qwen/Qwen3-4B --init Hassan-touayouch/hyperglot@qwen3-4b --keep-vocab
 
 # 4. Entraînement
 hyperglot train --dir projet/
