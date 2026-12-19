@@ -11,7 +11,7 @@ All drafters are in one Hugging Face repository, [`Hassan-touayouch/hyperglot`](
 | Target | Languages | Branch (`revision`) |
 |---|---|---|
 | [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | French, English | `qwen3-4b` |
-| [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | German | `qwen3-4b-de` |
+| [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | German, English | `qwen3-4b-de` |
 | [Ministral-3-8B-Instruct-2512](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-BF16) | French, English | `ministral-3-8b` |
 
 ## Results

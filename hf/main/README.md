@@ -26,8 +26,8 @@ Public EAGLE-3 drafters are trained almost only on English, so in other language
 | Branch (`revision`) | Target model | Languages |
 |---|---|---|
 | [`qwen3-4b`](https://huggingface.co/Hassan-touayouch/hyperglot/tree/qwen3-4b) | Qwen/Qwen3-4B | French, English |
-| `qwen3-4b-de` | Qwen/Qwen3-4B | German |
-| `ministral-3-8b` | mistralai/Ministral-3-8B-Instruct-2512 | French, English |
+| [`qwen3-4b-de`](https://huggingface.co/Hassan-touayouch/hyperglot/tree/qwen3-4b-de) | Qwen/Qwen3-4B | German, English |
+| [`ministral-3-8b`](https://huggingface.co/Hassan-touayouch/hyperglot/tree/ministral-3-8b) | mistralai/Ministral-3-8B-Instruct-2512 | French, English |
 
 Only the chosen branch is downloaded.
 
