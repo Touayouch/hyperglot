@@ -1,10 +1,10 @@
-"""`eagle-fr` : entraîner un drafter EAGLE-3 sur les requêtes d'une entreprise (« apportez vos données »).
+"""`hyperglot` : entraîner un drafter EAGLE-3 sur les requêtes d'une entreprise (« apportez vos données »).
 
-    eagle-fr prepare --prompts mes_requetes.jsonl --out projet/        # nettoyage + jeu de test tenu à l'écart
-    eagle-fr regen   --dir projet/ --target Qwen/Qwen3-4B              # réponses du modèle (vLLM, GPU)
-    eagle-fr config  --dir projet/ --target Qwen/Qwen3-4B --init AngelSlim/Qwen3-4B_eagle3
-    eagle-fr train   --dir projet/                                     # drafter adapté au domaine (GPU)
-    eagle-fr eval    --dir projet/                                     # τ du nouveau drafter vs le drafter de départ
+    hyperglot prepare --prompts mes_requetes.jsonl --out projet/        # nettoyage + jeu de test tenu à l'écart
+    hyperglot regen   --dir projet/ --target Qwen/Qwen3-4B              # réponses du modèle (vLLM, GPU)
+    hyperglot config  --dir projet/ --target Qwen/Qwen3-4B --init AngelSlim/Qwen3-4B_eagle3
+    hyperglot train   --dir projet/                                     # drafter adapté au domaine (GPU)
+    hyperglot eval    --dir projet/                                     # τ du nouveau drafter vs le drafter de départ
 
 Formats acceptés pour `--prompts` : JSONL (champ `prompt`, `question`, `instruction`, `text` ou `messages`),
 CSV (colonne `prompt`, sinon la 1re colonne) ou texte (une requête par ligne). Toutes les étapes écrivent dans
@@ -88,7 +88,7 @@ def prepare(prompt_files: list[str], out: Path, lang: str | None = None, n_test:
     Avec `test_files`, le jeu de test est fourni (ex. découpé par document, pour éviter les fuites) : les requêtes
     d'entraînement identiques à une requête de test sont retirées.
     """
-    from eagle_fr.data.quality import guess_lang
+    from hyperglot.data.quality import guess_lang
 
     seen: set[str] = set()
     stats = Counter()
@@ -128,7 +128,7 @@ def prepare(prompt_files: list[str], out: Path, lang: str | None = None, n_test:
 def make_configs(d: Path, target: str, init: str, vocab: str = "rebuild", n_train: int = -1,
                  extra_regen: list[str] | None = None, n_extra: int = 0, devices: tuple[str, str] | None = None,
                  time_budget_h: float = 10.0, epochs: int = 1) -> tuple[Path, Path]:
-    """Écrit train.yaml et eval.yaml dans `d`, avec la recette d'EAGLE-FR (E4b)."""
+    """Écrit train.yaml et eval.yaml dans `d`, avec la recette d'Hyperglot (E4b)."""
     import yaml
 
     info = json.loads((d / "prepare.json").read_text(encoding="utf-8"))
@@ -173,7 +173,7 @@ def _repo_script(name: str) -> Path:
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(prog="eagle-fr", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap = argparse.ArgumentParser(prog="hyperglot", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("prepare", help="nettoyer les requêtes et tenir un jeu de test à l'écart")
@@ -193,7 +193,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--max-tokens", type=int, default=1536)
     p.add_argument("--time-budget-h", type=float, default=9.5)
 
-    p = sub.add_parser("config", help="écrire train.yaml et eval.yaml (recette EAGLE-FR)")
+    p = sub.add_parser("config", help="écrire train.yaml et eval.yaml (recette Hyperglot)")
     p.add_argument("--dir", required=True)
     p.add_argument("--target", required=True)
     p.add_argument("--init", default="scratch", help="drafter EAGLE-3 de départ pour ce modèle (dépôt HF), ou scratch")
@@ -231,13 +231,13 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "train":
         import yaml
 
-        from eagle_fr.train.train_online import train
+        from hyperglot.train.train_online import train
 
         train(yaml.safe_load((Path(args.dir) / "train.yaml").read_text(encoding="utf-8")))
     elif args.cmd == "eval":
         import yaml
 
-        from eagle_fr.eval.run_eval import evaluate
+        from hyperglot.eval.run_eval import evaluate
 
         cfg = yaml.safe_load((Path(args.dir) / "eval.yaml").read_text(encoding="utf-8"))
         if args.drafters:

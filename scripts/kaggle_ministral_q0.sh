@@ -24,7 +24,7 @@ fi
 grep -h "=> \|Error" $W/log_q0_eco.txt | tail -n 6
 
 python scripts/make_rag_demo.py --out $W/rag > /dev/null && \
-  python -m eagle_fr.cli prepare --prompts $W/rag/train.jsonl --n-test 0 --out $W/q0p > /dev/null
+  python -m hyperglot.cli prepare --prompts $W/rag/train.jsonl --n-test 0 --out $W/q0p > /dev/null
 $VPY scripts/vllm_regenerate.py --inputs $W/q0p/train.jsonl --model $M --tp 2 --limit 64 --max-tokens 512 \
   --out $W/regen/ministral_q0 > $W/log_q0_regen.txt 2>&1; grep -h "=> \|Error" $W/log_q0_regen.txt | tail -n 3
 python - <<'PY'
@@ -39,7 +39,7 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 for width in ${WIDTHS:-14336 6144}; do
   nvidia-smi --query-gpu=index,memory.used --format=csv,noheader -l 10 > $W/mem_q0_$width.txt &
   SMI=$!
-  python -u -m eagle_fr.train.train_online --config configs/experiments/q0_ministral_train.yaml \
+  python -u -m hyperglot.train.train_online --config configs/experiments/q0_ministral_train.yaml \
     --set drafter.intermediate_size=$width out_dir=$W/train/q0_ministral_$width > $W/log_q0_train_$width.txt 2>&1
   kill $SMI
   echo "=> train MLP $width : $(grep -h -E '^pas |=> fin|Error|OutOfMemory' $W/log_q0_train_$width.txt | tail -n 3 | tr '\n' ' ')"

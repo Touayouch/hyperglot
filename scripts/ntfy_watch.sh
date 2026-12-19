@@ -2,9 +2,9 @@
 # Lit le canal de suivi en direct (ntfy.sh) des notebooks Kaggle.
 #   scripts/ntfy_watch.sh            # flux continu (nouveaux messages), reconnexion automatique
 #   scripts/ntfy_watch.sh poll 30m   # messages des 30 dernières minutes, puis sortie
-# Le nom du canal est secret et stocké hors du dépôt : ~/.config/eagle-fr/ntfy_topic
+# Le nom du canal est secret et stocké hors du dépôt : ~/.config/hyperglot/ntfy_topic
 set -uo pipefail
-T="$(cat "$HOME/.config/eagle-fr/ntfy_topic")"
+T="$(cat "$HOME/.config/hyperglot/ntfy_topic")"
 if [ "${1:-}" = "poll" ]; then
   curl -sL -m 20 "https://ntfy.sh/$T/raw?poll=1&since=${2:-30m}"
   exit 0

@@ -1,4 +1,4 @@
-# Journal de bord — EAGLE-FR
+# Journal de bord — Hyperglot
 
 Décisions, problèmes et vérifications, avec la date. Ce qui n'est pas sûr est marqué **à vérifier**.
 
@@ -509,12 +509,12 @@ Même config que FR-5k avec `data.n_fr=1000` (126 pas, sous-ensemble de FR-5k). 
 
 ```bash
 # E3 : reprise au pas 972 (nouveau notebook : ne pas écraser la sortie d'eagle-fr-train-e3, qui contient le checkpoint)
-TRAIN='!python -u -m eagle_fr.train.train_online --config configs/experiments/e3_mix_fr15k_en5k_qwen3_4b.yaml --set train.resume_from=[train/e3_mix_fr15k_en5k_qwen3_4b/ckpt] train.time_budget_h=3.0'
+TRAIN='!python -u -m hyperglot.train.train_online --config configs/experiments/e3_mix_fr15k_en5k_qwen3_4b.yaml --set train.resume_from=[train/e3_mix_fr15k_en5k_qwen3_4b/ckpt] train.time_budget_h=3.0'
 KERNEL=eagle-fr-train-e3b EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassantouayouch/eagle-fr-regen-en hassantouayouch/eagle-fr-train-e3" \
   scripts/kaggle_push.sh --no-tests --both "$TRAIN" --gpu0 "configs/experiments/e3_eval_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e3_eval_qwen3_4b.yaml --datasets mt_bench_fr"
 
 # E4 : vocab V-MIX (environ 6 h 30 avec l'évaluation)
-TRAIN='!python -u -m eagle_fr.train.train_online --config configs/experiments/e4_vocab_fr20k_qwen3_4b.yaml --set train.time_budget_h=6.5'
+TRAIN='!python -u -m hyperglot.train.train_online --config configs/experiments/e4_vocab_fr20k_qwen3_4b.yaml --set train.time_budget_h=6.5'
 KERNEL=eagle-fr-train-e4 EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassantouayouch/eagle-fr-regen-en" \
   scripts/kaggle_push.sh --no-tests --both "$TRAIN" --gpu0 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_fr"
 ```
@@ -551,11 +551,11 @@ Validé par le porteur du projet. Environ 17 h de quota sur 30 h.
 ```bash
 chmod +x scripts/*.sh
 # 1a. E4
-TRAIN='!python -u -m eagle_fr.train.train_online --config configs/experiments/e4_vocab_fr20k_qwen3_4b.yaml --set train.time_budget_h=6.5'
+TRAIN='!python -u -m hyperglot.train.train_online --config configs/experiments/e4_vocab_fr20k_qwen3_4b.yaml --set train.time_budget_h=6.5'
 KERNEL=eagle-fr-train-e4 EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassantouayouch/eagle-fr-regen-en" \
   scripts/kaggle_push.sh --no-tests --both "$TRAIN" --gpu0 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e4_eval_qwen3_4b.yaml --datasets mt_bench_fr"
 # 1b. E4b
-TRAIN='!python -u -m eagle_fr.train.train_online --config configs/experiments/e4b_vocab_mix_qwen3_4b.yaml --set train.time_budget_h=7.0'
+TRAIN='!python -u -m hyperglot.train.train_online --config configs/experiments/e4b_vocab_mix_qwen3_4b.yaml --set train.time_budget_h=7.0'
 KERNEL=eagle-fr-train-e4b EXTRA_KERNELS="hassantouayouch/eagle-fr-regen-fr2 hassantouayouch/eagle-fr-regen-en" \
   scripts/kaggle_push.sh --no-tests --both "$TRAIN" --gpu0 "configs/experiments/e4b_eval_qwen3_4b.yaml --datasets mt_bench_en" --gpu1 "configs/experiments/e4b_eval_qwen3_4b.yaml --datasets mt_bench_fr"
 # 2. Vitesse (après 1a et 1b)
@@ -691,7 +691,7 @@ Recette identique à E4 ; seul `vocab_mix_fr` change (0,7).
 
 ## Publication v0.1 sur Hugging Face, en privé (2026-12-01)
 
-- Dépôt **privé** `Hassan-touayouch/eagle-fr-qwen3-4b` : `config.json`, `model.safetensors` (drafter E4b) et `README.md` (fiche, `hf/e4b/README.md`).
+- Dépôt **privé** `Hassan-touayouch/hyperglot-qwen3-4b` : `config.json`, `model.safetensors` (drafter E4b) et `README.md` (fiche, `hf/e4b/README.md`).
 - L'envoi depuis le PC était bloqué (environ 3 Ko/s en upload, même problème que pour Kaggle en novembre). Les poids ont donc été envoyés depuis Kaggle, à partir des sorties de `eagle-fr-train-e4b`, sans GPU.
 - **Vérifié :** le SHA-256 des poids sur Hugging Face (`8ffbe63f…b3ba8`) est identique à celui du drafter testé avec vLLM.
 - Le notebook d'envoi a été supprimé. Le token utilisé doit être révoqué.
@@ -793,11 +793,11 @@ Cible : `mistralai/Ministral-3-8B-Instruct-2512-BF16`, chargée en fp16 (le T4 n
 - **Décision :** drafter Ministral avec un MLP de 6 144 (environ 300M paramètres, contre 428M pour economize). Il est aussi moins coûteux à chaque cycle de draft.
 - Vitesse indicative : environ 0,4 ex/s sur des exemples courts. Pour 20 000 exemples, il faut donc au moins 14 h, sur 2 sessions Kaggle avec reprise depuis le checkpoint (déjà testée). Il faut ajouter la régénération FR/EN par Ministral (estimée à environ 19 h : Ministral occupe les 2 GPU).
 
-## Outil `eagle-fr` testé de bout en bout : cas RAG français (2026-12-07, notebook `eagle-fr-rag-demo`)
+## Outil `hyperglot` testé de bout en bout : cas RAG français (2026-12-07, notebook `eagle-fr-rag-demo`)
 
-- **Outil** (`src/eagle_fr/cli.py`, mode d'emploi `docs/outil.md`) : `prepare`, `regen`, `config`, `train`, `eval`. Entrées JSONL, CSV ou texte. Jeu de test tiré des requêtes ou fourni. Toutes les langues sont acceptées (`n_<langue>`, `-1` = tous les exemples).
+- **Outil** (`src/hyperglot/cli.py`, mode d'emploi `docs/outil.md`) : `prepare`, `regen`, `config`, `train`, `eval`. Entrées JSONL, CSV ou texte. Jeu de test tiré des requêtes ou fourni. Toutes les langues sont acceptées (`n_<langue>`, `-1` = tous les exemples).
 - **Cas test :** RAG en français construit à partir de PIAF (MIT) avec `scripts/make_rag_demo.py`, sous la forme « document + question ». Le test fait 100 questions sur 20 articles **jamais vus à l'entraînement**. L'entraînement utilise 3 456 requêtes, dont 3 256 en train et 200 en validation.
-- **Départ :** drafter public AngelSlim, vocab reconstruit sur les réponses RAG du target. C'est le cas d'une entreprise sans EAGLE-FR.
+- **Départ :** drafter public AngelSlim, vocab reconstruit sur les réponses RAG du target. C'est le cas d'une entreprise sans Hyperglot.
 - **Durée totale : 37 min** sur 2 × T4, dont environ 7 min de régénération (2 GPU), 17 min d'entraînement (1 époque) et 6 min d'évaluation. Les réponses RAG sont courtes (environ 46 tokens).
 - La première tentative (`eagle-fr-byod-rag`) est restée 7 h 30 en file d'attente, même après un nouvel envoi. Le notebook a été supprimé (il n'avait jamais tourné) et relancé sous un autre nom, qui a démarré immédiatement. Une commande `kaggle kernels status` n'est pas un diagnostic suffisant : un notebook peut rester coincé dans la file.
 

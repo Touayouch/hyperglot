@@ -1,8 +1,8 @@
 """Évalue un ou plusieurs drafters sur des jeux d'évaluation, à partir d'une config YAML.
 
-    python -m eagle_fr.eval.run_eval --config configs/experiments/e0_baselines_qwen3_1p7b.yaml
+    python -m hyperglot.eval.run_eval --config configs/experiments/e0_baselines_qwen3_1p7b.yaml
 
-Sorties (dossier $EAGLE_FR_RESULTS, par défaut `results/`) :
+Sorties (dossier $HYPERGLOT_RESULTS, par défaut `results/`) :
 - `<experience>/<drafter>__<jeu>__k<k>.json` : config, versions, stats par prompt (recalcul du bootstrap possible) ;
 - une ligne par run dans `summary.csv`.
 Un run dont le JSON existe déjà est sauté : on peut relancer après une coupure Kaggle.
@@ -23,13 +23,13 @@ import numpy as np
 import torch
 import yaml
 
-from eagle_fr.data.chat_template import build_prompt_ids, eos_token_ids
-from eagle_fr.data.prompts import load_eval_set
-from eagle_fr.eval.acceptance import AcceptanceStats, greedy_generate, speculative_generate
-from eagle_fr.eval.drafters import Drafter, Eagle3Drafter, NgramDrafter, NoDrafter
-from eagle_fr.eval.stats import bootstrap_tau
-from eagle_fr.eval.target import Target, load_target_model
-from eagle_fr.model.io import load_eagle3
+from hyperglot.data.chat_template import build_prompt_ids, eos_token_ids
+from hyperglot.data.prompts import load_eval_set
+from hyperglot.eval.acceptance import AcceptanceStats, greedy_generate, speculative_generate
+from hyperglot.eval.drafters import Drafter, Eagle3Drafter, NgramDrafter, NoDrafter
+from hyperglot.eval.stats import bootstrap_tau
+from hyperglot.eval.target import Target, load_target_model
+from hyperglot.model.io import load_eagle3
 
 SUMMARY_FIELDS = [
     "timestamp", "experiment", "target", "drafter", "dataset", "k", "turns", "n_prompts", "cycles",
@@ -67,7 +67,7 @@ def build_drafter(spec: dict, target: Target, dtype: torch.dtype) -> Drafter:
 
 
 def evaluate(cfg: dict) -> None:
-    out_root = Path(cfg.get("out_root") or os.environ.get("EAGLE_FR_RESULTS", "results"))
+    out_root = Path(cfg.get("out_root") or os.environ.get("HYPERGLOT_RESULTS", "results"))
     exp_dir = out_root / cfg["name"]
     exp_dir.mkdir(parents=True, exist_ok=True)
 

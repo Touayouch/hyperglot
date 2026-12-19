@@ -3,10 +3,10 @@ import json
 import torch
 from safetensors.torch import load_file, save_file
 
-from eagle_fr.eval.acceptance import speculative_generate
-from eagle_fr.eval.drafters import Eagle3Drafter
-from eagle_fr.eval.target import Target
-from eagle_fr.model.io import load_eagle3, save_eagle3
+from hyperglot.eval.acceptance import speculative_generate
+from hyperglot.eval.drafters import Eagle3Drafter
+from hyperglot.eval.target import Target
+from hyperglot.model.io import load_eagle3, save_eagle3
 from test_acceptance import make_head
 
 
@@ -19,7 +19,7 @@ def test_vocab_mapping():
 
 
 def make_head_simple():
-    from eagle_fr.model.eagle3_head import Eagle3Config, Eagle3Head
+    from hyperglot.model.eagle3_head import Eagle3Config, Eagle3Head
 
     return Eagle3Head(Eagle3Config(32, 64, 4, 2, vocab_size=30, draft_vocab_size=4))
 

@@ -23,9 +23,9 @@ import numpy as np
 import yaml
 from transformers import AutoTokenizer
 
-from eagle_fr.model.io import load_eagle3
-from eagle_fr.vocab.build_vocab import count_tokens, mix_weights, top_k_vocab, vocab_mask
-from eagle_fr.vocab.coverage import bootstrap_coverage, missing_tokens
+from hyperglot.model.io import load_eagle3
+from hyperglot.vocab.build_vocab import count_tokens, mix_weights, top_k_vocab, vocab_mask
+from hyperglot.vocab.coverage import bootstrap_coverage, missing_tokens
 
 
 def load_responses(spec: dict, n: int, seed: int) -> list[str]:

@@ -47,7 +47,7 @@ def looks_german(text: str) -> bool:
 def pick_sources(n: int, max_chars: int, seed: int, exclude: set[str]) -> list[dict]:
     from datasets import load_dataset
 
-    from eagle_fr.data.select_prompts import first_user_message, is_flagged, text_hash
+    from hyperglot.data.select_prompts import first_user_message, is_flagged, text_hash
 
     ds = load_dataset(UC_REPO, split=UC_SPLIT, revision=UC_REV)
     order = list(range(len(ds)))
@@ -82,7 +82,7 @@ def main() -> None:
     ap.add_argument("--limit", type=int, help="petit test")
     args = ap.parse_args()
 
-    from eagle_fr.data.select_prompts import eval_hashes, text_hash
+    from hyperglot.data.select_prompts import eval_hashes, text_hash
 
     exclude = eval_hashes(["mt_bench_en", "mt_bench_fr", "mt_bench_de"])
     for name in args.exclude:

@@ -2,7 +2,7 @@
 
 import torch
 
-from eagle_fr.model.eagle3_head import rope_inv_freq
+from hyperglot.model.eagle3_head import rope_inv_freq
 
 YARN = {"rope_type": "yarn", "factor": 16.0, "original_max_position_embeddings": 16384, "beta_fast": 32.0,
         "beta_slow": 1.0, "mscale": 1.0, "mscale_all_dim": 1.0, "rope_theta": 1e6}

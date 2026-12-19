@@ -16,7 +16,7 @@ KAGGLE="$ROOT/.venv/bin/kaggle"
 USER_NAME="${KAGGLE_USER:-$("$KAGGLE" config view 2>/dev/null | awk -F': ' '/username/ {print $2}')}"
 USER_NAME="${USER_NAME:-hassantouayouch}"
 # Nom du dataset de code, modifiable avec CODE_DATASET=...
-DS_SLUG="${CODE_DATASET:-eagle-fr-src}"
+DS_SLUG="${CODE_DATASET:-hyperglot-src}"
 DS_ID="$USER_NAME/$DS_SLUG"
 # KERNEL=eagle-fr-train scripts/kaggle_push.sh ...  : notebook séparé (chaque version REMPLACE la sortie
 # de la précédente : ne pas écraser un notebook dont la sortie sert de données, ex. eagle-fr-eval v10 = régénération).
@@ -36,7 +36,7 @@ COMMIT="$(git rev-parse --short HEAD)"
 # 1) Code -> dataset privé (contenu du dernier commit uniquement : pas de secrets, pas de .venv).
 #    Sans results/ (plusieurs dizaines de Mo de sorties d'évaluation, inutiles sur Kaggle ; upload très lent).
 mkdir -p "$WORK/ds"
-git archive --format=tar --prefix=eagle-fr/ HEAD -- . ':(exclude)results' | tar -x -C "$WORK/ds"
+git archive --format=tar --prefix=hyperglot/ HEAD -- . ':(exclude)results' | tar -x -C "$WORK/ds"
 cat > "$WORK/ds/dataset-metadata.json" <<EOF
 {"title": "$DS_SLUG", "id": "$DS_ID", "licenses": [{"name": "apache-2.0"}]}
 EOF
@@ -65,8 +65,8 @@ KS_SOURCES="[$KS_LIST]"
 # 2) Notebook -> kernel privé, GPU T4 x2, Internet activé.
 mkdir -p "$WORK/kernel"
 # Canal de suivi en direct (ntfy.sh) : nom secret stocké HORS du dépôt, injecté dans le notebook privé.
-NTFY_FILE="$HOME/.config/eagle-fr/ntfy_topic"
-[ -s "$NTFY_FILE" ] && export EAGLE_FR_NTFY_TOPIC="$(cat "$NTFY_FILE")"
+NTFY_FILE="$HOME/.config/hyperglot/ntfy_topic"
+[ -s "$NTFY_FILE" ] && export HYPERGLOT_NTFY_TOPIC="$(cat "$NTFY_FILE")"
 "$ROOT/.venv/bin/python" "$ROOT/scripts/make_kaggle_notebook.py" "$WORK/kernel/kaggle_eval.ipynb" "$@"
 cat > "$WORK/kernel/kernel-metadata.json" <<EOF
 {

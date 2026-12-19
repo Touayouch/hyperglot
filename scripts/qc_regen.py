@@ -16,7 +16,7 @@ import statistics
 from collections import Counter
 from pathlib import Path
 
-from eagle_fr.data.quality import guess_lang, has_loop
+from hyperglot.data.quality import guess_lang, has_loop
 
 
 def main() -> None:

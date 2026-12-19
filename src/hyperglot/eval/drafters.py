@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import torch
 
-from eagle_fr.model.eagle3_head import Eagle3Head
+from hyperglot.model.eagle3_head import Eagle3Head
 
 
 class Drafter:

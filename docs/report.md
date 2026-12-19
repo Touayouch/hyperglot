@@ -1,4 +1,4 @@
-# EAGLE-FR — Adapter un drafter EAGLE-3 au français
+# Hyperglot — Adapter un drafter EAGLE-3 au français
 
 Rapport du projet, version du 2026-11-30. Il sert aussi de brouillon d'article. Le détail de chaque run (dates, incidents, décisions) est dans [journal.md](journal.md).
 

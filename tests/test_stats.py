@@ -1,5 +1,5 @@
-from eagle_fr.eval.acceptance import AcceptanceStats
-from eagle_fr.eval.stats import bootstrap_diff, bootstrap_tau
+from hyperglot.eval.acceptance import AcceptanceStats
+from hyperglot.eval.stats import bootstrap_diff, bootstrap_tau
 
 
 def _stats(accepted):

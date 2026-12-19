@@ -23,14 +23,14 @@ python scripts/convert_economize.py --repo flaitenberger/economize-eagle3-Minist
   --out $W/drafters/economize_ministral || exit 1
 nvidia-smi --query-gpu=index,memory.used --format=csv,noheader -l 5 > $W/mem_q0b_eval.txt &
 SMI=$!
-EAGLE_FR_RESULTS=$W/results python -u -m eagle_fr.eval.run_eval --config configs/experiments/q0b_ministral_eval.yaml \
+HYPERGLOT_RESULTS=$W/results python -u -m hyperglot.eval.run_eval --config configs/experiments/q0b_ministral_eval.yaml \
   > $W/log_q0b_eval.txt 2>&1
 kill $SMI
 grep -h "^=> \|Error" $W/log_q0b_eval.txt | tail -n 4
 
 nvidia-smi --query-gpu=index,memory.used --format=csv,noheader -l 5 > $W/mem_q0b_train.txt &
 SMI=$!
-python -u -m eagle_fr.train.train_online --config configs/experiments/q0b_ministral_train.yaml > $W/log_q0b_train.txt 2>&1
+python -u -m hyperglot.train.train_online --config configs/experiments/q0b_ministral_train.yaml > $W/log_q0b_train.txt 2>&1
 kill $SMI
 echo "=> train : $(grep -h -E '^pas |=> fin|Error' $W/log_q0b_train.txt | tail -n 3 | tr '\n' ' ')"
 for f in eval train; do

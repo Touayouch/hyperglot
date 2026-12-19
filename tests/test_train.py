@@ -6,11 +6,11 @@ import json
 import pytest
 import torch
 
-from eagle_fr.eval.acceptance import greedy_generate, speculative_generate
-from eagle_fr.eval.drafters import Eagle3Drafter
-from eagle_fr.eval.target import Target
-from eagle_fr.model.io import load_eagle3
-from eagle_fr.train.train_online import train
+from hyperglot.eval.acceptance import greedy_generate, speculative_generate
+from hyperglot.eval.drafters import Eagle3Drafter
+from hyperglot.eval.target import Target
+from hyperglot.model.io import load_eagle3
+from hyperglot.train.train_online import train
 
 
 @pytest.fixture(scope="module")
@@ -74,7 +74,7 @@ def test_resume_after_cut(setup):
 def test_rebuild_vocab_from_public_drafter(setup, tiny_model):
     """E4 : on part d'un drafter existant (ici celui de run1) et on remplace son vocab ; les tokens communs gardent
     leurs lignes de lm_head, la couche entraînée est conservée, et l'entraînement repart sans erreur."""
-    from eagle_fr.train.train_online import build_head
+    from hyperglot.train.train_online import build_head
 
     src = setup / "run1" / "drafter"
     if not src.exists():
@@ -116,7 +116,7 @@ def test_soft_ce_chunks_match_direct_computation():
     import torch
     import torch.nn.functional as F
 
-    from eagle_fr.train.train_online import soft_ce
+    from hyperglot.train.train_online import soft_ce
 
     torch.manual_seed(0)
     logits = torch.randn(70, 50, requires_grad=True)

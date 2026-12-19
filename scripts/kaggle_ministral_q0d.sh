@@ -8,7 +8,7 @@ python scripts/convert_economize.py --repo flaitenberger/economize-eagle3-Minist
   --out $W/drafters/economize_ministral || exit 1
 nvidia-smi --query-gpu=index,memory.used --format=csv,noheader -l 5 > $W/mem_q0d_train.txt &
 SMI=$!
-python -u -m eagle_fr.train.train_online --config configs/experiments/q0d_ministral_train.yaml > $W/log_q0d_train.txt 2>&1
+python -u -m hyperglot.train.train_online --config configs/experiments/q0d_ministral_train.yaml > $W/log_q0d_train.txt 2>&1
 kill $SMI
 echo "=> train : $(grep -h -E '^pas |=> fin|Error' $W/log_q0d_train.txt | tail -n 4 | tr '\n' ' ')"
 echo "=> mémoire max (Mo) : GPU0 $(awk -F', ' '$1==0{gsub(/ MiB/,"",$2); if($2+0>m)m=$2+0} END{print m}' $W/mem_q0d_train.txt) / GPU1 $(awk -F', ' '$1==1{gsub(/ MiB/,"",$2); if($2+0>m)m=$2+0} END{print m}' $W/mem_q0d_train.txt)"

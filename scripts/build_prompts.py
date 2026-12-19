@@ -15,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-from eagle_fr.data.select_prompts import eval_hashes, select_de, select_en, select_fr
+from hyperglot.data.select_prompts import eval_hashes, select_de, select_en, select_fr
 
 
 def main() -> None:

@@ -16,7 +16,7 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from eagle_fr.data.prompts import load_eval_set  # noqa: E402
+from hyperglot.data.prompts import load_eval_set  # noqa: E402
 
 
 def main() -> None:
@@ -29,7 +29,7 @@ def main() -> None:
     import vllm
     from vllm import LLM, SamplingParams
 
-    out_dir = Path(os.environ.get("EAGLE_FR_RESULTS", "results")) / "feasibility"
+    out_dir = Path(os.environ.get("HYPERGLOT_RESULTS", "results")) / "feasibility"
     out_dir.mkdir(parents=True, exist_ok=True)
     name = args.model.split("/")[-1]
     res: dict = {"model": args.model, "vllm": vllm.__version__, "tp": args.tp, "attempts": []}

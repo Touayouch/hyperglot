@@ -1,4 +1,4 @@
-"""Schéma du fonctionnement d'EAGLE-FR : un cycle de génération, puis la fabrication du drafter.
+"""Schéma du fonctionnement d'Hyperglot : un cycle de génération, puis la fabrication du drafter.
 
 Usage : python scripts/plot_schema.py  (écrit docs/figures/schema.png)
 """
@@ -41,7 +41,7 @@ def main() -> None:
     fig.subplots_adjust(0, 0, 1, 1)
     ax.set(xlim=(0, 150), ylim=(0, 99.4))
     ax.axis("off")
-    ax.text(5, 94.5, "Comment fonctionne EAGLE-FR", fontsize=22, weight="bold", color=INK, va="center")
+    ax.text(5, 94.5, "Comment fonctionne Hyperglot", fontsize=22, weight="bold", color=INK, va="center")
     ax.text(5, 90.2, "Un petit modèle (le drafter) devine plusieurs mots d'avance. Le grand modèle les vérifie en une seule fois.",
             fontsize=13.5, color=MUTED, va="center")
 
@@ -49,7 +49,7 @@ def main() -> None:
     ax.text(5, 83.5, "1. Pendant la génération : un cycle", fontsize=16, weight="bold", color=INK, va="center")
     xs, w, y, h = (5, 41.5, 78, 114.5), 30.5, 61, 17
     box(ax, xs[0], y, w, h, "Texte déjà écrit", "Le grand modèle l'a lu.\nIl transmet au drafter\nce qu'il en a compris.")
-    box(ax, xs[1], y, w, h, "Drafter EAGLE-FR", "Petit et rapide.\nIl devine 3 tokens,\nl'un après l'autre.", BLUE, BLUE_BG)
+    box(ax, xs[1], y, w, h, "Drafter Hyperglot", "Petit et rapide.\nIl devine 3 tokens,\nl'un après l'autre.", BLUE, BLUE_BG)
     box(ax, xs[2], y, w, h, "Grand modèle (Qwen3-4B)", "Il vérifie les 3 tokens\nen un seul passage.")
     box(ax, xs[3], y, w, h, "Résultat", "On garde les tokens justes.\nAu premier faux, on prend\ncelui du grand modèle.", GREEN, GREEN_BG)
     for a, b in zip(xs, xs[1:]):
@@ -79,7 +79,7 @@ def main() -> None:
     box(ax, xs[0], y, w, h, "Questions", "15 000 en français\n5 000 en anglais")
     box(ax, xs[1], y, w, h, "Réponses", "Écrites par Qwen3-4B,\npour que le drafter apprenne\nà deviner son style.")
     box(ax, xs[2], y, w, h, "Entraînement", "Départ : drafter public AngelSlim.\nNouveau vocabulaire choisi\npour le français et l'anglais.", BLUE, BLUE_BG)
-    box(ax, xs[3], y, w, h, "Drafter EAGLE-FR (E4b)", "En français : 2,57 fois\nla vitesse du modèle seul\n(1 requête, vLLM, GPU T4).", GREEN, GREEN_BG)
+    box(ax, xs[3], y, w, h, "Drafter Hyperglot (E4b)", "En français : 2,57 fois\nla vitesse du modèle seul\n(1 requête, vLLM, GPU T4).", GREEN, GREEN_BG)
     for a, b in zip(xs, xs[1:]):
         arrow(ax, [(a + w + 0.6, y + h / 2), (b - 0.6, y + h / 2)])
     ax.text(5, 5, "Le grand modèle n'est pas modifié et décide de chaque token : le drafter change la vitesse, pas la qualité. "

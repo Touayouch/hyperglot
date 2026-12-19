@@ -7,5 +7,5 @@ W=/kaggle/working
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 python scripts/convert_economize.py --repo flaitenberger/economize-eagle3-Ministral-3-8B-Instruct-2512 \
   --out $W/drafters/economize_ministral || exit 1
-python -u -m eagle_fr.train.train_online --config "${CONFIG:-configs/experiments/m1_ministral_fr15k_en5k.yaml}" 2>&1 \
+python -u -m hyperglot.train.train_online --config "${CONFIG:-configs/experiments/m1_ministral_fr15k_en5k.yaml}" 2>&1 \
   | tee $W/log_m1_train.txt | grep --line-buffered -E "^Données|^Entraînement|^pas |^=>|Error"

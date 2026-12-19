@@ -1,11 +1,11 @@
-# Outil `eagle-fr` : un drafter adapté à vos requêtes
+# Outil `hyperglot` : un drafter adapté à vos requêtes
 
-Un drafter EAGLE-3 accélère d'autant plus un modèle qu'il a vu des textes semblables à ceux que le modèle produit en production. L'outil `eagle-fr` entraîne un drafter sur **vos propres requêtes**, par exemple un support client, du RAG sur vos documents ou des e-mails, puis mesure le gain sur des requêtes tenues à l'écart.
+Un drafter EAGLE-3 accélère d'autant plus un modèle qu'il a vu des textes semblables à ceux que le modèle produit en production. L'outil `hyperglot` entraîne un drafter sur **vos propres requêtes**, par exemple un support client, du RAG sur vos documents ou des e-mails, puis mesure le gain sur des requêtes tenues à l'écart.
 
 ## Installation
 
 ```bash
-pip install -e .            # installe la commande `eagle-fr`
+pip install -e .            # installe la commande `hyperglot`
 pip install vllm            # pour l'étape regen (de préférence dans un environnement séparé)
 ```
 
@@ -15,19 +15,19 @@ Il faut un ou deux GPU. Les commandes ci-dessous ont été testées sur Kaggle (
 
 ```bash
 # 1. Nettoyage, dédoublonnage, jeu de test tenu à l'écart (100 requêtes par défaut)
-eagle-fr prepare --prompts mes_requetes.jsonl --out projet/
+hyperglot prepare --prompts mes_requetes.jsonl --out projet/
 
 # 2. Réponses du modèle cible, telles qu'il les produira en production (vLLM, greedy)
-eagle-fr regen --dir projet/ --target Qwen/Qwen3-4B --python /chemin/vers/python-avec-vllm
+hyperglot regen --dir projet/ --target Qwen/Qwen3-4B --python /chemin/vers/python-avec-vllm
 
-# 3. Configuration (recette EAGLE-FR) à partir d'un drafter existant pour ce modèle
-eagle-fr config --dir projet/ --target Qwen/Qwen3-4B --init Hassan-touayouch/eagle-fr-qwen3-4b --keep-vocab
+# 3. Configuration (recette Hyperglot) à partir d'un drafter existant pour ce modèle
+hyperglot config --dir projet/ --target Qwen/Qwen3-4B --init Hassan-touayouch/hyperglot-qwen3-4b --keep-vocab
 
 # 4. Entraînement
-eagle-fr train --dir projet/
+hyperglot train --dir projet/
 
 # 5. Mesure : τ (tokens acceptés par cycle) du nouveau drafter et du drafter de départ, sur le jeu de test
-eagle-fr eval --dir projet/
+hyperglot eval --dir projet/
 ```
 
 Toutes les étapes écrivent dans `projet/`. On peut donc s'arrêter et reprendre : la régénération et l'entraînement reprennent là où ils s'étaient arrêtés.

@@ -1,4 +1,4 @@
-# EAGLE-FR — Des LLM open source plus rapides en français
+# Hyperglot — Des LLM open source plus rapides en français
 
 > Projet open source, budget **0 €**.
 > But : entraîner et publier des **drafters EAGLE-3 adaptés au français**, et mesurer de façon rigoureuse le gain de vitesse en français.
@@ -94,9 +94,9 @@ Pistes qu'ils laissent ouvertes (citées dans leur article) :
 - vocabulaire de draft adapté à la langue, ou ré-entraînement from scratch ;
 - drafters spécialisés par langue ou par domaine.
 
-### 3.2 Ce que EAGLE-FR apporte en plus
+### 3.2 Ce que Hyperglot apporte en plus
 
-| Point | Quickscale (2026) | Drafter indien SwitchXDDD (2026) | EAGLE-FR (ce projet) |
+| Point | Quickscale (2026) | Drafter indien SwitchXDDD (2026) | Hyperglot (ce projet) |
 |---|---|---|---|
 | Langue | Français | Hindi, gujarati | **Français** |
 | Modèles cibles | 1 (Llama-3.1-8B) | 1 (Qwen3-8B) | 2 ou plus, qui tiennent sur GPU gratuit (Qwen3-4B, Qwen3-1.7B) |
@@ -127,7 +127,7 @@ Pistes qu'ils laissent ouvertes (citées dans leur article) :
 
 ### 3.4 Positionnement (mis à jour après la veille du 2026-11-19)
 
-Le lien entre **couverture du vocabulaire de draft** et acceptation n'est plus nouveau en soi (SwitchXDDD, SPEED-Bench). Les contributions d'EAGLE-FR sont :
+Le lien entre **couverture du vocabulaire de draft** et acceptation n'est plus nouveau en soi (SwitchXDDD, SPEED-Bench). Les contributions d'Hyperglot sont :
 
 1. **Le français** sur des modèles récents et petits (Qwen3-4B / 1.7B), avec mesure rigoureuse de l'écart FR/EN, IC et validation contre vLLM.
 2. **Une étude systématique** que personne n'a publiée : courbe de taille des données, ratio FR/EN, V-EN / V-FR / V-MIX, fine-tuning vs from scratch.
@@ -311,7 +311,7 @@ Pour chaque expérience :
 ## 10. Structure du dépôt
 
 ```
-eagle-fr/
+hyperglot/
 ├── README.md                  # ce fichier
 ├── LICENSE                    # Apache-2.0
 ├── pyproject.toml
@@ -319,7 +319,7 @@ eagle-fr/
 │   ├── targets/               # qwen3_4b.yaml, qwen3_1p7b.yaml
 │   ├── data/                  # fr_5k.yaml, mix_75_25.yaml, ...
 │   └── experiments/           # e0_baselines.yaml, e2_ft_fr20k.yaml, ...
-├── src/eagle_fr/
+├── src/hyperglot/
 │   ├── data/
 │   │   ├── prompts.py         # chargement et nettoyage des prompts
 │   │   ├── regenerate.py      # régénération des réponses par le target
@@ -435,7 +435,7 @@ Objectif : passer d'un projet de recherche à un **outil** qu'une startup peut a
 
 Tâches, par priorité :
 1. **Drafters « entreprise »** : appliquer la meilleure recette à `Ministral-3-8B-Instruct-2512` puis à `Qwen3-8B` (target sur 2 × T4).
-2. **Outil « apportez vos données »** : `eagle-fr train --target <modèle> --prompts mes_requetes.jsonl`, puis `eagle-fr eval`. Il régénère les réponses avec le modèle de la startup, entraîne un drafter adapté à **son domaine** et mesure le gain.
+2. **Outil « apportez vos données »** : `hyperglot train --target <modèle> --prompts mes_requetes.jsonl`, puis `hyperglot eval`. Il régénère les réponses avec le modèle de la startup, entraîne un drafter adapté à **son domaine** et mesure le gain.
 3. **Benchmark en tokens/s et en euros** avec vLLM : latence et débit à batch 1, 8, 32 et 64 (le gain baisse quand le serveur est chargé, il faut le dire), coût par million de tokens, cible quantifiée (FP8 / AWQ) vs fp16.
 4. **Sécurité juridique** : poids et données sous licence commerciale (Apache-2.0 / MIT), aucune dépendance non commerciale. **À traiter dès la phase 3** (voir journal : `french_instruct` reprend des prompts d'Alpaca, sous licence non commerciale).
 5. **Qualité de production** : versions numérotées, fiches HF complètes avec une commande vLLM prête à copier, CI GitHub (tests + chargement vLLM), compatibilité vLLM / SGLang vérifiée, benchmarks sur des tâches métier en français (RAG, support client, résumé, e-mails).
@@ -450,7 +450,7 @@ Critères de validation :
 
 | Livrable | Où |
 |---|---|
-| Code (Apache-2.0) | GitHub `eagle-fr` |
+| Code (Apache-2.0) | GitHub `hyperglot` |
 | Drafters EAGLE-3 FR / bilingues pour Qwen3-4B (et 1.7B) | Hugging Face |
 | Dataset de réponses régénérées | Hugging Face |
 | Notebooks reproductibles à 0 € | Kaggle (publics) |

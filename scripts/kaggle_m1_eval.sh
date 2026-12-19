@@ -6,5 +6,5 @@ W=/kaggle/working
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 python scripts/convert_economize.py --repo flaitenberger/economize-eagle3-Ministral-3-8B-Instruct-2512 \
   --out $W/drafters/economize_ministral || exit 1
-EAGLE_FR_RESULTS=$W/results python -u -m eagle_fr.eval.run_eval --config configs/experiments/m1_eval.yaml 2>&1 \
+HYPERGLOT_RESULTS=$W/results python -u -m hyperglot.eval.run_eval --config configs/experiments/m1_eval.yaml 2>&1 \
   | tee $W/log_m1_eval.txt | grep --line-buffered -E "^=>|Error"

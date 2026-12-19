@@ -8,7 +8,7 @@ Vérifie :
 3. génération greedy FR/EN cohérente, comparée au bf16 (émulé sur T4) : position de 1re divergence ;
 4. l'évaluateur maison tourne (Target + hidden states aux + drafter n-gram) ;
 5. vitesse : tokens/s en génération greedy.
-Résultats en JSON dans $EAGLE_FR_RESULTS/feasibility/.
+Résultats en JSON dans $HYPERGLOT_RESULTS/feasibility/.
 """
 
 from __future__ import annotations
@@ -23,10 +23,10 @@ from pathlib import Path
 
 import torch
 
-from eagle_fr.data.chat_template import build_prompt_ids, eos_token_ids
-from eagle_fr.eval.acceptance import greedy_generate, speculative_generate
-from eagle_fr.eval.drafters import NgramDrafter
-from eagle_fr.eval.target import Target, load_target_model, text_config
+from hyperglot.data.chat_template import build_prompt_ids, eos_token_ids
+from hyperglot.eval.acceptance import greedy_generate, speculative_generate
+from hyperglot.eval.drafters import NgramDrafter
+from hyperglot.eval.target import Target, load_target_model, text_config
 
 PROMPTS = {
     "fr": ["Explique simplement comment fonctionne la photosynthèse.",
@@ -112,7 +112,7 @@ def main() -> None:
     args = ap.parse_args()
     from transformers import AutoTokenizer
 
-    out_dir = Path(os.environ.get("EAGLE_FR_RESULTS", "results")) / "feasibility"
+    out_dir = Path(os.environ.get("HYPERGLOT_RESULTS", "results")) / "feasibility"
     out_dir.mkdir(parents=True, exist_ok=True)
     name = args.model.split("/")[-1]
     tok = AutoTokenizer.from_pretrained(args.model)

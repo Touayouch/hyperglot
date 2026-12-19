@@ -3,10 +3,10 @@
 import pytest
 import torch
 
-from eagle_fr.eval.acceptance import AcceptanceStats, greedy_generate, speculative_generate
-from eagle_fr.eval.drafters import ConstantDrafter, Eagle3Drafter, NgramDrafter, NoDrafter, OracleDrafter
-from eagle_fr.eval.target import Target
-from eagle_fr.model.eagle3_head import Eagle3Config, Eagle3Head
+from hyperglot.eval.acceptance import AcceptanceStats, greedy_generate, speculative_generate
+from hyperglot.eval.drafters import ConstantDrafter, Eagle3Drafter, NgramDrafter, NoDrafter, OracleDrafter
+from hyperglot.eval.target import Target
+from hyperglot.model.eagle3_head import Eagle3Config, Eagle3Head
 
 MAX_NEW = 40
 

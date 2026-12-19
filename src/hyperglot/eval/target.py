@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch
 
-from eagle_fr.model.eagle3_head import default_aux_layer_ids
+from hyperglot.model.eagle3_head import default_aux_layer_ids
 
 
 def text_config(config):

@@ -7,7 +7,7 @@ Usage dans une cellule de notebook Kaggle (GPU T4 x2, Internet activé) :
     !python kaggle_env_check.py sglang         # installe SGLang et teste l'import
 
 Lancer "vllm" et "sglang" dans deux sessions séparées : chacun peut changer
-la version de torch. Les résultats sont écrits en JSON dans $EAGLE_FR_OUT
+la version de torch. Les résultats sont écrits en JSON dans $HYPERGLOT_OUT
 (par défaut /kaggle/working, sinon le dossier courant).
 """
 
@@ -22,9 +22,9 @@ import time
 import traceback
 from pathlib import Path
 
-OUT_DIR = Path(os.environ.get("EAGLE_FR_OUT", "/kaggle/working" if Path("/kaggle/working").exists() else "."))
-TARGET = os.environ.get("EAGLE_FR_TARGET", "Qwen/Qwen3-1.7B")
-DRAFTER = os.environ.get("EAGLE_FR_DRAFTER", "AngelSlim/Qwen3-1.7B_eagle3")
+OUT_DIR = Path(os.environ.get("HYPERGLOT_OUT", "/kaggle/working" if Path("/kaggle/working").exists() else "."))
+TARGET = os.environ.get("HYPERGLOT_TARGET", "Qwen/Qwen3-1.7B")
+DRAFTER = os.environ.get("HYPERGLOT_DRAFTER", "AngelSlim/Qwen3-1.7B_eagle3")
 
 
 def save(name: str, data: dict) -> None:

@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "figures" / "leaderboard_fr_en.png"
 INK, MUTED, BLUE, GREY, LINE = "#191919", "#666666", "#257de0", "#c9c8c3", "#8a8984"
-OURS = "EAGLE-FR (nous)"
+OURS = "Hyperglot (nous)"
 BOARDS = {
     "Français": [(OURS, 2.678), ("WhiFlash", 1.651), ("AngelSlim", 1.541)],
     "Anglais": [("WhiFlash", 3.028), (OURS, 2.8446), ("AngelSlim", 2.247)],

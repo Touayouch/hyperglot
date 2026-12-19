@@ -1,4 +1,4 @@
-"""Démo de l'outil `eagle-fr` : un cas d'entreprise typique, le RAG en français (question + passage de document).
+"""Démo de l'outil `hyperglot` : un cas d'entreprise typique, le RAG en français (question + passage de document).
 
     python scripts/make_rag_demo.py --out demo_rag/
 
@@ -32,7 +32,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
-    from eagle_fr.data.prompts import _parquet_rows
+    from hyperglot.data.prompts import _parquet_rows
 
     rows = _parquet_rows(PIAF_REPO, PIAF_FILE, revision=PIAF_REV)
     titles = sorted({r["title"] for r in rows})

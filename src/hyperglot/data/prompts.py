@@ -69,7 +69,7 @@ def load_mt_bench(lang: str, cache_dir: str | Path | None = None) -> list[dict]:
 
         rows = _read_jsonl(hf_hub_download(MT_BENCH_FR_REPO, "question.jsonl", repo_type="dataset"))
     elif lang == "en":
-        cache = Path(cache_dir or Path.home() / ".cache" / "eagle_fr") / "mt_bench_en_question.jsonl"
+        cache = Path(cache_dir or Path.home() / ".cache" / "hyperglot") / "mt_bench_en_question.jsonl"
         if not cache.exists():
             cache.parent.mkdir(parents=True, exist_ok=True)
             cache.write_bytes(urllib.request.urlopen(MT_BENCH_EN_URL, timeout=60).read())
@@ -125,7 +125,7 @@ DATASETS = {
 
 
 def load_eval_set(name: str, limit: int | None = None) -> list[dict]:
-    """Jeu connu (DATASETS) ou fichier JSONL au format {"id", "category", "turns": [...]} (outil `eagle-fr`)."""
+    """Jeu connu (DATASETS) ou fichier JSONL au format {"id", "category", "turns": [...]} (outil `hyperglot`)."""
     if name.endswith(".jsonl") and Path(name).exists():
         rows = [json.loads(l) for l in Path(name).read_text(encoding="utf-8").splitlines() if l.strip()]
         return rows[:limit] if limit else rows

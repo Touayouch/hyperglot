@@ -3,8 +3,8 @@
 import importlib.util
 from pathlib import Path
 
-from eagle_fr.data.prompts import apply_ed_script
-from eagle_fr.data.select_prompts import dolly_prompt
+from hyperglot.data.prompts import apply_ed_script
+from hyperglot.data.select_prompts import dolly_prompt
 
 _spec = importlib.util.spec_from_file_location(
     "translate_prompts", Path(__file__).resolve().parents[1] / "scripts" / "translate_prompts.py")
@@ -40,7 +40,7 @@ def test_clean_translation_and_language_check():
 
 
 def test_guess_lang_de_and_fr_en_unchanged():
-    from eagle_fr.data.quality import guess_lang
+    from hyperglot.data.quality import guess_lang
 
     de = "Die Katze ist nicht auf dem Tisch, und sie wird auch nicht mit den Kindern spielen."
     fr = "Le chat est sur la table et il ne veut pas jouer avec les enfants dans le jardin."
@@ -53,7 +53,7 @@ def test_guess_lang_de_and_fr_en_unchanged():
 
 
 def test_keep_row_de():
-    from eagle_fr.train.data import keep_row
+    from hyperglot.train.data import keep_row
 
     ids = list(range(50))
     row = {"lang": "de", "response": "Die Antwort ist nicht einfach, aber sie wird mit der Zeit klar.",
@@ -64,8 +64,8 @@ def test_keep_row_de():
 
 
 def test_vocab_lang_de():
-    from eagle_fr.train.data import Example
-    from eagle_fr.train.train_online import build_vocab_ids
+    from hyperglot.train.data import Example
+    from hyperglot.train.train_online import build_vocab_ids
 
     train = [Example(id="d", lang="de", ids=[0, 1, 1, 1, 2], loss_start=1),
              Example(id="e", lang="en", ids=[0, 3, 3, 4], loss_start=1)]

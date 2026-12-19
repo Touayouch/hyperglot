@@ -1,9 +1,9 @@
 import numpy as np
 import torch
 
-from eagle_fr.model.eagle3_head import Eagle3Config, Eagle3Head
-from eagle_fr.vocab.build_vocab import count_tokens, mix_weights, top_k_vocab, vocab_mask
-from eagle_fr.vocab.coverage import bootstrap_coverage, coverage, missing_tokens
+from hyperglot.model.eagle3_head import Eagle3Config, Eagle3Head
+from hyperglot.vocab.build_vocab import count_tokens, mix_weights, top_k_vocab, vocab_mask
+from hyperglot.vocab.coverage import bootstrap_coverage, coverage, missing_tokens
 
 
 def test_count_and_top_k():

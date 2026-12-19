@@ -6,7 +6,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Hors de /kaggle/working (20 Go max, et tout ce qui y est est téléchargé avec les résultats).
 ENV=/tmp/vllm_env
-OUT="${EAGLE_FR_RESULTS:-/kaggle/working/results}/vllm_check"
+OUT="${HYPERGLOT_RESULTS:-/kaggle/working/results}/vllm_check"
 mkdir -p "$OUT"
 
 t0=$(date +%s)

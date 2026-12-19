@@ -18,12 +18,12 @@ import torch
 import transformers
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from eagle_fr.data.chat_template import build_prompt_ids, eos_token_ids
-from eagle_fr.eval.acceptance import AcceptanceStats, greedy_generate, speculative_generate
-from eagle_fr.eval.drafters import Eagle3Drafter
-from eagle_fr.eval.stats import bootstrap_tau
-from eagle_fr.eval.target import Target
-from eagle_fr.model.io import load_eagle3
+from hyperglot.data.chat_template import build_prompt_ids, eos_token_ids
+from hyperglot.eval.acceptance import AcceptanceStats, greedy_generate, speculative_generate
+from hyperglot.eval.drafters import Eagle3Drafter
+from hyperglot.eval.stats import bootstrap_tau
+from hyperglot.eval.target import Target
+from hyperglot.model.io import load_eagle3
 
 PROMPTS = {
     "en": [

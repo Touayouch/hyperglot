@@ -1,6 +1,6 @@
 """Entraînement online d'une tête EAGLE-3 avec Training-Time Test (plan B du README, section 6.3).
 
-    python -m eagle_fr.train.train_online --config configs/experiments/e2_ft_fr5k_qwen3_4b.yaml
+    python -m hyperglot.train.train_online --config configs/experiments/e2_ft_fr5k_qwen3_4b.yaml
 
 - Le target (gelé, fp16) calcule à la volée les features aux et ses logits restreints au draft vocab : pas de
   stockage sur disque (mode online, imposé par les 20 Go de Kaggle).
@@ -27,12 +27,12 @@ import torch
 import torch.nn.functional as F
 import yaml
 
-from eagle_fr.eval.target import load_target_model, text_config
-from eagle_fr.model.eagle3_head import Eagle3Config, Eagle3Head, default_aux_layer_ids
-from eagle_fr.model.io import load_eagle3, save_eagle3
-from eagle_fr.train.checkpoint import load_checkpoint, rng_state, save_checkpoint, set_rng_state
-from eagle_fr.train.data import Example, keep_row, load_regen, make_splits
-from eagle_fr.vocab.build_vocab import count_tokens, mix_weights, top_k_vocab
+from hyperglot.eval.target import load_target_model, text_config
+from hyperglot.model.eagle3_head import Eagle3Config, Eagle3Head, default_aux_layer_ids
+from hyperglot.model.io import load_eagle3, save_eagle3
+from hyperglot.train.checkpoint import load_checkpoint, rng_state, save_checkpoint, set_rng_state
+from hyperglot.train.data import Example, keep_row, load_regen, make_splits
+from hyperglot.vocab.build_vocab import count_tokens, mix_weights, top_k_vocab
 
 
 

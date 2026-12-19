@@ -5,7 +5,7 @@
 Mêmes prompts et réglages que `b1_check_nothink_qwen3_1p7b` (MT-Bench 1er tour, greedy, non-thinking, 512 tokens).
 τ = 1 + tokens acceptés / nombre de drafts (métriques Prometheus de vLLM).
 Tourne dans un environnement séparé (vLLM impose sa version de torch) : on importe seulement
-`eagle_fr.data.prompts` via sys.path, sans installer le paquet.
+`hyperglot.data.prompts` via sys.path, sans installer le paquet.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from eagle_fr.data.prompts import load_eval_set  # noqa: E402
+from hyperglot.data.prompts import load_eval_set  # noqa: E402
 
 
 def spec_metrics(llm) -> dict:
@@ -45,7 +45,7 @@ def main() -> None:
     ap.add_argument("--datasets", nargs="+", default=["mt_bench_en", "mt_bench_fr"])
     ap.add_argument("--max-new-tokens", type=int, default=512)
     ap.add_argument("--limit", type=int)
-    ap.add_argument("--out", default=os.path.join(os.environ.get("EAGLE_FR_RESULTS", "results"), "vllm_check"))
+    ap.add_argument("--out", default=os.path.join(os.environ.get("HYPERGLOT_RESULTS", "results"), "vllm_check"))
     args = ap.parse_args()
 
     import torch

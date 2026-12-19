@@ -3,7 +3,7 @@
 # À lancer UNE fois (job --both) avant des jobs vLLM en parallèle sur les 2 GPU.
 set -uo pipefail
 ENV=/tmp/vllm_env
-OUT="${EAGLE_FR_RESULTS:-/kaggle/working/results}/vllm_setup"
+OUT="${HYPERGLOT_RESULTS:-/kaggle/working/results}/vllm_setup"
 mkdir -p "$OUT"
 if [ -x "$ENV/bin/python" ] && "$ENV/bin/python" -c "import vllm" 2>/dev/null; then
   echo "vLLM déjà installé"; exit 0

@@ -13,7 +13,7 @@ from matplotlib.patches import FancyBboxPatch, Rectangle
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "figures" / "leaderboard.png"
 INK, MUTED, LINE, BLUE, TINT = "#191919", "#666666", "#e3e3e0", "#257de0", "#eaf2fc"
-COLS = [("EAGLE-FR", "E4b, français + anglais"), ("EAGLE-DE", "DE1, allemand + anglais"), ("AngelSlim", "drafter public"),
+COLS = [("Hyperglot", "E4b, français + anglais"), ("EAGLE-DE", "DE1, allemand + anglais"), ("AngelSlim", "drafter public"),
         ("WhiFlash", "public, non commercial"), ("Sans drafter", "Qwen3-4B seul")]
 ROWS = [
     ("Tokens produits par cycle (τ, k = 5)", None),
@@ -67,7 +67,7 @@ def main() -> None:
         y += 6.4
     ax.plot([6, 146], [y, y], color=LINE, lw=1.2)
     ax.text(6, 121, "— : non mesuré. τ : MT-Bench, 80 questions, 2 tours. Vitesse : vLLM 0.34, 1 × T4, fp16, k = 3, 40 questions. "
-            "Décodage glouton (température 0).\nMesures faites par l'équipe EAGLE-FR, mêmes réglages pour tous les drafters.",
+            "Décodage glouton (température 0).\nMesures faites par l'équipe Hyperglot, mêmes réglages pour tous les drafters.",
             fontsize=10.5, color=MUTED, va="top", linespacing=1.5)
     print("bas du tableau", y)
     OUT.parent.mkdir(parents=True, exist_ok=True)

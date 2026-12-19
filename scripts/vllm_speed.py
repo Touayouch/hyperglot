@@ -33,7 +33,7 @@ def load_first_turns(lang: str) -> list[dict]:
         import sys
 
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-        from eagle_fr.data.prompts import load_mt_bench
+        from hyperglot.data.prompts import load_mt_bench
 
         return [{"id": r["id"], "prompt": r["turns"][0]} for r in load_mt_bench("de")]
     if lang == "fr":
@@ -94,7 +94,7 @@ def main() -> None:
     ap.add_argument("--tp", type=int, default=1, help="tensor parallel (ex. 2 pour un 8B sur 2 x T4)")
     ap.add_argument("--max-model-len", type=int, default=4096)
     ap.add_argument("--gpu-mem", type=float, default=0.85, help="gpu_memory_utilization de vLLM")
-    ap.add_argument("--out", default=os.path.join(os.environ.get("EAGLE_FR_RESULTS", "results"), "phase5_speed"))
+    ap.add_argument("--out", default=os.path.join(os.environ.get("HYPERGLOT_RESULTS", "results"), "phase5_speed"))
     args = ap.parse_args()
     if args.drafter:
         args.drafter = resolve_drafter(args.drafter)

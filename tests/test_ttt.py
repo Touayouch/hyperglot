@@ -2,7 +2,7 @@
 
 import torch
 
-from eagle_fr.model.eagle3_head import Eagle3Config, Eagle3Head
+from hyperglot.model.eagle3_head import Eagle3Config, Eagle3Head
 
 
 def make_head() -> Eagle3Head:
@@ -58,7 +58,7 @@ def test_ttt_gradients_flow():
 
 def test_ttt_chunks_match_full_attention(monkeypatch):
     """Le calcul par blocs donne les mêmes logits et les mêmes gradients qu'en un seul bloc."""
-    from eagle_fr.model import eagle3_head
+    from hyperglot.model import eagle3_head
 
     head = make_head()
     torch.manual_seed(2)

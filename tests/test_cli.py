@@ -1,15 +1,15 @@
-"""Outil `eagle-fr` (« apportez vos données ») : préparation des requêtes, configs, entraînement sur CPU."""
+"""Outil `hyperglot` (« apportez vos données ») : préparation des requêtes, configs, entraînement sur CPU."""
 
 import json
 
 import torch
 import yaml
 
-from eagle_fr.cli import main, make_configs, prepare
-from eagle_fr.data.prompts import load_eval_set
-from eagle_fr.eval.acceptance import greedy_generate
-from eagle_fr.eval.target import Target
-from eagle_fr.train.train_online import train
+from hyperglot.cli import main, make_configs, prepare
+from hyperglot.data.prompts import load_eval_set
+from hyperglot.eval.acceptance import greedy_generate
+from hyperglot.eval.target import Target
+from hyperglot.train.train_online import train
 
 
 def test_prepare_formats_dedupe_and_split(tmp_path):

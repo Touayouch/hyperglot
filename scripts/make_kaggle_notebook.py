@@ -48,10 +48,10 @@ def code(s):
 
 def job_cmd(job: str) -> str:
     # "!commande" = commande shell brute (ex. "!bash scripts/kaggle_vllm_check.sh"), sinon une config run_eval.
-    return job[1:] if job.startswith("!") else f"python -u -m eagle_fr.eval.run_eval --config {job}{LIMIT}"
+    return job[1:] if job.startswith("!") else f"python -u -m hyperglot.eval.run_eval --config {job}{LIMIT}"
 
 
-NTFY = os.environ.get("EAGLE_FR_NTFY_TOPIC", "")  # canal de suivi en direct (secret, hors git)
+NTFY = os.environ.get("HYPERGLOT_NTFY_TOPIC", "")  # canal de suivi en direct (secret, hors git)
 
 
 def logged(cmd: str, log: str, tag: str) -> str:
@@ -79,7 +79,7 @@ def both_block(jobs: list[str]) -> str:
 
 
 md(f"""
-# EAGLE-FR — Évaluation sur Kaggle
+# Hyperglot — Évaluation sur Kaggle
 
 **Réglages :** GPU T4 x2, Internet On. Généré par `scripts/make_kaggle_notebook.py`.
 
@@ -93,10 +93,10 @@ Résultats dans `/kaggle/working/results/`. Si la session est coupée : relancer
 code("""
 import os, pathlib, shutil, subprocess
 WORK = pathlib.Path("/kaggle/working")
-CODE = WORK / "eagle-fr"
-os.environ["EAGLE_FR_RESULTS"] = str(WORK / "results")
-os.environ["EAGLE_FR_OUT"] = str(WORK)
-os.environ["EAGLE_FR_NTFY_TOPIC"] = "__NTFY__"  # suivi en direct (vide = désactivé)
+CODE = WORK / "hyperglot"
+os.environ["HYPERGLOT_RESULTS"] = str(WORK / "results")
+os.environ["HYPERGLOT_OUT"] = str(WORK)
+os.environ["HYPERGLOT_NTFY_TOPIC"] = "__NTFY__"  # suivi en direct (vide = désactivé)
 try:
     from kaggle_secrets import UserSecretsClient
     os.environ["HF_TOKEN"] = UserSecretsClient().get_secret("HF_TOKEN")
@@ -106,11 +106,11 @@ except Exception:
 """)
 
 code("""
-# --- Récupération du code (dataset Kaggle privé eagle-fr-src) ---
+# --- Récupération du code (dataset Kaggle privé hyperglot-src) ---
 if not CODE.exists():
     found = sorted(pathlib.Path("/kaggle/input").rglob("pyproject.toml"))
-    found = [p for p in found if (p.parent / "src" / "eagle_fr").exists()]
-    assert found, "Code introuvable : ajoutez le dataset eagle-fr-src."
+    found = [p for p in found if (p.parent / "src" / "hyperglot").exists()]
+    assert found, "Code introuvable : ajoutez le dataset hyperglot-src."
     shutil.copytree(found[0].parent, CODE)
 os.chdir(CODE)
 !pip install -q -e . --no-deps
@@ -132,8 +132,8 @@ if not args.no_tests:
 
 md("## Runs (2 GPU en parallèle)")
 NOTIFY_FN = (
-    "notify() { [ -n \"${EAGLE_FR_NTFY_TOPIC:-}\" ] && "
-    "curl -s -m 5 -d \"$(date +%H:%M) $1\" \"https://ntfy.sh/$EAGLE_FR_NTFY_TOPIC\" >/dev/null 2>&1; true; }\n"
+    "notify() { [ -n \"${HYPERGLOT_NTFY_TOPIC:-}\" ] && "
+    "curl -s -m 5 -d \"$(date +%H:%M) $1\" \"https://ntfy.sh/$HYPERGLOT_NTFY_TOPIC\" >/dev/null 2>&1; true; }\n"
     "export -f notify\n"
     "notify '[run] démarrage des jobs'\n"
 )

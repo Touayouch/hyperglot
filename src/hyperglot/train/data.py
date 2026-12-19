@@ -60,9 +60,9 @@ def to_example(row: dict, max_len: int) -> Example | None:
 
 def keep_row(row: dict, filters: dict) -> bool:
     """Filtres qualité (journal 2026-11-20) : réponse dans la bonne langue, pas de boucle de génération."""
-    from eagle_fr.data.quality import guess_lang, has_loop
+    from hyperglot.data.quality import guess_lang, has_loop
 
-    from eagle_fr.data.quality import known_langs
+    from hyperglot.data.quality import known_langs
 
     langs = ("fr", "en") if row["lang"] in ("fr", "en") else ("fr", "en", row["lang"])
     if (filters.get("wrong_lang", True) and row["lang"] in known_langs()
@@ -77,7 +77,7 @@ def make_splits(rows: list[dict], n: dict[str, int], val_per_lang: int, max_len:
                 filters: dict | None = None, max_source_share: float | dict | None = None,
                 ) -> tuple[list[Example], dict[str, list[Example]]]:
     """Renvoie (train, val par langue). `n` = nb d'exemples d'entraînement par langue, ex. {"fr": 5000, "en": 0}.
-    n < 0 : tous les exemples disponibles après la validation (outil `eagle-fr`).
+    n < 0 : tous les exemples disponibles après la validation (outil `hyperglot`).
 
     `max_source_share` plafonne la part de chaque source (champ `source`) dans val + train : les premiers prompts
     régénérés surreprésentent certaines sources (ex. Logic Inference : 23 % au lieu de 7 % visés).
