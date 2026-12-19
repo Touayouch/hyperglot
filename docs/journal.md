@@ -884,3 +884,9 @@ Cible : `mistralai/Ministral-3-8B-Instruct-2512-BF16`, chargée en fp16 (le T4 n
 - **Hugging Face : un seul dépôt `Hassan-touayouch/hyperglot`, un drafter par branche** (`qwen3-4b`, `qwen3-4b-de`, `ministral-3-8b`). vLLM choisit la branche avec `"revision"` dans `--speculative-config` ; notre code accepte `dépôt@branche`.
 - Envoi des poids depuis Kaggle (notebook `hyperglot-hf-upload`, sans GPU), avec un jeton limité à ce dépôt, supprimé juste après : l'envoi depuis le PC plafonne à environ 7 Ko/s.
 - Readme réécrit (court, en anglais), licence Apache 2.0 ajoutée, ancien cahier des charges retiré du dépôt.
+
+## Test du champ  de vLLM (2026-12-19, notebook , 5 min de GPU)
+
+- But : vérifier que vLLM 0.35 charge bien le drafter de la branche demandée ( dans ), ce dont dépend le dépôt Hugging Face unique.
+- Drafter public AngelSlim, 3 questions EN : une branche inexistante **échoue** (404 sur la révision), le commit exact **marche** (37,2 tok/s, τ 1,84). vLLM transmet donc bien la révision.
+- Le test sur  lui-même se fera après la publication (le dépôt privé n'est pas accessible depuis Kaggle sans jeton).
